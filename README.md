@@ -4,7 +4,7 @@ API do sistema de gerenciamento multicanal da rede de lanchonetes Raízes do Nor
 
 ## Requisitos
 
-- Node.js 22 e npm
+- Node.js 24 (versão em `.nvmrc`; mínimo 22.22.3) e npm
 - Docker com o plugin Docker Compose
 
 ## Configuração
