@@ -1,0 +1,16 @@
+node_modules
+dist
+coverage
+.git
+.github
+.claude
+.vscode
+.env
+.env.*
+!.env.example
+docs
+test
+*.md
+*.png
+Dockerfile
+docker-compose.yml
