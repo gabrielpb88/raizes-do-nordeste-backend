@@ -35,6 +35,7 @@ Localmente, com o banco no Docker:
 
 ```bash
 npm install
+npm run prisma:generate   # gera o Prisma Client (necessário após instalar)
 npm run start:dev
 ```
 

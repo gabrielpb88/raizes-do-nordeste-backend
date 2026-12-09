@@ -1,0 +1,12 @@
+// Schema do banco da rede Raízes do Nordeste.
+// As tabelas são adicionadas uma a uma, na fase de cada funcionalidade (ver PROGRESSO.md).
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/shared/infra/prisma/gerado"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
