@@ -47,9 +47,18 @@ docker compose up -d --build
 
 Para verificar se a API está no ar, acesse `GET http://localhost:<PORT>/health`.
 
+A documentação da API (Swagger) fica em `http://localhost:<PORT>/docs`, e o contrato OpenAPI em JSON em `/docs-json`.
+
+## Migrations e seed
+
+```bash
+npm run prisma:deploy   # aplica as migrations pendentes
+npm run prisma:seed     # insere os dados fictícios (pode rodar mais de uma vez)
+```
+
 ## Testes
 
 ```bash
 npm test           # testes unitários
-npm run test:e2e   # testes e2e
+npm run test:e2e   # testes e2e (precisam do banco no ar: docker compose up -d banco)
 ```

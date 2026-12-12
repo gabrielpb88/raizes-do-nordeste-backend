@@ -33,7 +33,6 @@ export default tseslint.config(
     },
   },
   {
-    // O Prisma só pode ser usado na camada infra (requisitos.md, seção 3.3.1).
     files: ['src/**/*.ts'],
     ignores: ['src/**/infra/**'],
     rules: {
@@ -42,13 +41,7 @@ export default tseslint.config(
         {
           patterns: [
             {
-              group: [
-                '@prisma/*',
-                'prisma',
-                'prisma/*',
-                '**/prisma/gerado',
-                '**/prisma/gerado/*',
-              ],
+              regex: '^(@prisma/|prisma(/|$))|/prisma/gerado(/|$)',
               message: 'O Prisma só pode ser importado na camada infra.',
             },
           ],
