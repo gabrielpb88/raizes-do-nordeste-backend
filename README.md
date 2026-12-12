@@ -62,3 +62,13 @@ npm run prisma:seed     # insere os dados fictícios (pode rodar mais de uma vez
 npm test           # testes unitários
 npm run test:e2e   # testes e2e (precisam do banco no ar: docker compose up -d banco)
 ```
+
+### Coleção Postman
+
+A coleção `docs/postman/raizes-do-nordeste.postman_collection.json` tem as requisições e os testes de cada recurso. Importe o arquivo no Postman e ajuste a variável `baseUrl` da coleção (padrão `http://localhost:3000`).
+
+Para rodar pela linha de comando, com a API no ar:
+
+```bash
+npx newman run docs/postman/raizes-do-nordeste.postman_collection.json --env-var baseUrl=http://localhost:3000
+```

@@ -1,0 +1,167 @@
+{
+  "info": {
+    "_postman_id": "007fadce-5966-4c53-abce-bddf807292a1",
+    "name": "Raízes do Nordeste API",
+    "description": "Requisições e testes da API da rede Raízes do Nordeste. Ajuste a variável baseUrl para a porta em que a API está rodando.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const requestId = pm.response.headers.get('X-Request-Id');",
+          "",
+          "pm.test('Resposta tem X-Request-Id em formato UUID', () => {",
+          "  pm.expect(requestId).to.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);",
+          "});",
+          "",
+          "if (pm.response.code >= 400) {",
+          "  pm.test('Erro segue o formato padrão', () => {",
+          "    const corpo = pm.response.json();",
+          "    pm.expect(corpo).to.have.all.keys('error', 'message', 'details', 'timestamp', 'path', 'requestId');",
+          "    pm.expect(corpo.error).to.match(/^[A-Z][A-Z0-9_]+$/);",
+          "    pm.expect(corpo.message).to.be.a('string').and.not.empty;",
+          "    pm.expect(corpo.details).to.be.an('array');",
+          "    pm.expect(new Date(corpo.timestamp).toISOString()).to.eql(corpo.timestamp);",
+          "    pm.expect(corpo.requestId).to.eql(requestId);",
+          "  });",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "health",
+      "item": [
+        {
+          "name": "Verificar se a API está no ar",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Corpo com status ok e timestamp ISO-8601', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo.status).to.eql('ok');",
+                  "  pm.expect(new Date(corpo.timestamp).toISOString()).to.eql(corpo.timestamp);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reaproveitar o X-Request-Id enviado",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Request-Id",
+                "value": "{{requestIdEnviado}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('requestIdEnviado', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Devolve o mesmo X-Request-Id enviado', () => {",
+                  "  pm.expect(pm.response.headers.get('X-Request-Id')).to.eql(pm.variables.get('requestIdEnviado'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Método não suportado retorna 404",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404', () => {",
+                  "  pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test('Erro NOT_FOUND indicando a rota', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo.error).to.eql('NOT_FOUND');",
+                  "  pm.expect(corpo.message).to.eql('Route POST /health not found.');",
+                  "  pm.expect(corpo.path).to.eql('/health');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
