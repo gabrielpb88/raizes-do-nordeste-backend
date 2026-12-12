@@ -8,7 +8,8 @@ import {
 } from '@nestjs/common';
 import { Request, Response } from 'express';
 import { ErroDominio, TipoErroDominio } from '../../domain/erro-dominio';
-import { ContextoRequisicao } from '../../infra/contexto/contexto-requisicao';
+import { RequestContext } from '../../infra/contexto/request-context';
+import { REQUEST_ID_HEADER, resolveRequestId } from '../request-id.middleware';
 import { DetalheErroDto, RespostaErroDto } from './resposta-erro.dto';
 
 const CODIGO_POR_STATUS: Record<number, string> = {
@@ -52,10 +53,10 @@ interface ErroConvertido {
 }
 
 @Catch()
-export class FiltroGlobalErros implements ExceptionFilter {
-  private readonly logger = new Logger(FiltroGlobalErros.name);
+export class GlobalExceptionFilter implements ExceptionFilter {
+  private readonly logger = new Logger(GlobalExceptionFilter.name);
 
-  constructor(private readonly contexto: ContextoRequisicao) {}
+  constructor(private readonly contexto: RequestContext) {}
 
   catch(excecao: unknown, host: ArgumentsHost): void {
     const http = host.switchToHttp();
@@ -75,10 +76,18 @@ export class FiltroGlobalErros implements ExceptionFilter {
       ...erro,
       timestamp: new Date().toISOString(),
       path: requisicao.originalUrl ?? requisicao.url,
-      requestId: this.contexto.requestId,
+      requestId: this.requestIdDaResposta(requisicao, resposta),
     };
 
     resposta.status(status).json(corpo);
+  }
+
+  private requestIdDaResposta(requisicao: Request, resposta: Response): string {
+    const requestId = this.contexto.requestId ?? resolveRequestId(requisicao);
+
+    resposta.setHeader(REQUEST_ID_HEADER, requestId);
+
+    return requestId;
   }
 
   private converter(excecao: unknown, requisicao: Request): ErroConvertido {

@@ -6,10 +6,10 @@ interface DadosContexto {
 }
 
 @Injectable()
-export class ContextoRequisicao {
+export class RequestContext {
   private readonly armazenamento = new AsyncLocalStorage<DadosContexto>();
 
-  executar<T>(dados: DadosContexto, trabalho: () => T): T {
+  run<T>(dados: DadosContexto, trabalho: () => T): T {
     return this.armazenamento.run(dados, trabalho);
   }
 

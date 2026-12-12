@@ -1,6 +1,3 @@
-// Schema do banco da rede Raízes do Nordeste.
-// As tabelas são adicionadas uma a uma, na fase de cada funcionalidade (ver PROGRESSO.md).
-
 generator client {
   provider     = "prisma-client"
   output       = "../src/shared/infra/prisma/gerado"
@@ -9,4 +6,25 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+enum SituacaoUnidade {
+  ABERTA
+  FECHADA
+
+  @@map("situacao_unidade")
+}
+
+model Unidade {
+  id                   Int             @id @default(autoincrement())
+  nome                 String          @db.VarChar(100)
+  endereco             String          @db.VarChar(200)
+  cidade               String          @db.VarChar(100)
+  uf                   String          @db.Char(2)
+  horarioFuncionamento String          @map("horario_funcionamento")
+  situacao             SituacaoUnidade @default(FECHADA)
+  criadoEm             DateTime        @default(now()) @map("criado_em") @db.Timestamptz(3)
+
+  @@index([situacao])
+  @@map("unidade")
 }

@@ -21,6 +21,7 @@ export function criarPipeValidacao(): ValidationPipe {
   return new ValidationPipe({
     whitelist: true,
     transform: true,
+    stopAtFirstError: true,
     exceptionFactory: (erros) =>
       new UnprocessableEntityException({
         error: 'VALIDATION_ERROR',

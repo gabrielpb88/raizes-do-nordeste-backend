@@ -8,8 +8,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { ErroDominio } from '../../domain/erro-dominio';
-import { ContextoRequisicao } from '../../infra/contexto/contexto-requisicao';
-import { FiltroGlobalErros } from './filtro-global-erros';
+import { RequestContext } from '../../infra/contexto/request-context';
+import { GlobalExceptionFilter } from './global-exception.filter';
 
 class EstoqueInsuficiente extends ErroDominio {
   constructor() {
@@ -21,12 +21,17 @@ class EstoqueInsuficiente extends ErroDominio {
   }
 }
 
-function executarFiltro(excecao: unknown, requestId?: string) {
-  const contexto = new ContextoRequisicao();
-  const filtro = new FiltroGlobalErros(contexto);
+function executarFiltro(
+  excecao: unknown,
+  requestId?: string,
+  cabecalhoRecebido?: string,
+) {
+  const contexto = new RequestContext();
+  const filtro = new GlobalExceptionFilter(contexto);
   const resposta = {
     status: jest.fn<unknown, [number]>(),
     json: jest.fn<void, [Record<string, unknown>]>(),
+    setHeader: jest.fn<void, [string, string]>(),
   };
   resposta.status.mockReturnValue(resposta);
 
@@ -37,13 +42,15 @@ function executarFiltro(excecao: unknown, requestId?: string) {
         path: '/pedidos',
         url: '/pedidos?x=1',
         originalUrl: '/pedidos?x=1',
+        header: (nome: string) =>
+          nome === 'X-Request-Id' ? cabecalhoRecebido : undefined,
       }),
       getResponse: () => resposta,
     }),
   } as unknown as ArgumentsHost;
 
   if (requestId) {
-    contexto.executar({ requestId }, () => filtro.catch(excecao, host));
+    contexto.run({ requestId }, () => filtro.catch(excecao, host));
   } else {
     filtro.catch(excecao, host);
   }
@@ -51,10 +58,11 @@ function executarFiltro(excecao: unknown, requestId?: string) {
   return {
     status: resposta.status.mock.calls[0][0],
     corpo: resposta.json.mock.calls[0][0],
+    cabecalho: resposta.setHeader.mock.calls[0],
   };
 }
 
-describe('FiltroGlobalErros', () => {
+describe('GlobalExceptionFilter', () => {
   beforeAll(() => {
     jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
   });
@@ -175,9 +183,34 @@ describe('FiltroGlobalErros', () => {
     expect(JSON.stringify(corpo)).not.toContain('secret');
   });
 
-  it('omite o requestId fora de uma requisição', () => {
-    const { corpo } = executarFiltro(new ForbiddenException());
+  it('repete no cabeçalho o requestId da requisição', () => {
+    const requestId = '5f0c2a52-3a8e-4b7e-9d0f-6a1d2b3c4d5e';
+    const { corpo, cabecalho } = executarFiltro(
+      new ForbiddenException(),
+      requestId,
+    );
 
-    expect(corpo.requestId).toBeUndefined();
+    expect(corpo.requestId).toBe(requestId);
+    expect(cabecalho).toEqual(['X-Request-Id', requestId]);
+  });
+
+  it('gera um requestId quando o erro ocorre antes do middleware', () => {
+    const { corpo, cabecalho } = executarFiltro(new BadRequestException());
+
+    expect(corpo.requestId).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
+    );
+    expect(cabecalho).toEqual(['X-Request-Id', corpo.requestId]);
+  });
+
+  it('reaproveita o X-Request-Id recebido quando o erro ocorre antes do middleware', () => {
+    const recebido = '0b6f3c1e-8d2a-4f7b-9c3e-1a2b3c4d5e6f';
+    const { corpo } = executarFiltro(
+      new BadRequestException(),
+      undefined,
+      recebido,
+    );
+
+    expect(corpo.requestId).toBe(recebido);
   });
 });

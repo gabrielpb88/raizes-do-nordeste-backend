@@ -5,14 +5,17 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { VariaveisAmbiente } from '../configuracao/variaveis-ambiente';
 import { Prisma, PrismaClient } from './gerado/client';
 
-export type ClientePrisma = Prisma.TransactionClient;
+export type TransactionClient = Prisma.TransactionClient;
 
 @Injectable()
 export class PrismaService
   extends PrismaClient
   implements OnModuleInit, OnModuleDestroy
 {
-  private readonly transacaoAtual = new AsyncLocalStorage<ClientePrisma>();
+  private readonly currentTransaction =
+    new AsyncLocalStorage<TransactionClient>();
+
+  private readonly rootClient: TransactionClient = this;
 
   constructor(configuracao: ConfigService<VariaveisAmbiente, true>) {
     super({
@@ -30,17 +33,17 @@ export class PrismaService
     await this.$disconnect();
   }
 
-  get cliente(): ClientePrisma {
-    return this.transacaoAtual.getStore() ?? this;
+  get client(): TransactionClient {
+    return this.currentTransaction.getStore() ?? this.rootClient;
   }
 
-  async emTransacao<T>(trabalho: () => Promise<T>): Promise<T> {
-    if (this.transacaoAtual.getStore()) {
+  async inTransaction<T>(trabalho: () => Promise<T>): Promise<T> {
+    if (this.currentTransaction.getStore()) {
       return trabalho();
     }
 
     return this.$transaction((transacao) =>
-      this.transacaoAtual.run(transacao, trabalho),
+      this.currentTransaction.run(transacao, trabalho),
     );
   }
 }

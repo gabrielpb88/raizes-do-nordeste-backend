@@ -1,11 +1,11 @@
 import { Test } from '@nestjs/testing';
 import { AppModule } from '../src/app.module';
-import { UnidadeDeTrabalho } from '../src/shared/app/unidade-de-trabalho';
+import { UnitOfWork } from '../src/shared/app/unit-of-work';
 import { PrismaService } from '../src/shared/infra/prisma/prisma.service';
 
-describe('UnidadeDeTrabalho com Prisma (e2e)', () => {
+describe('UnitOfWork com Prisma (e2e)', () => {
   let prisma: PrismaService;
-  let unidadeDeTrabalho: UnidadeDeTrabalho;
+  let unitOfWork: UnitOfWork;
 
   const contarRegistros = async (): Promise<number> => {
     const [{ total }] = await prisma.$queryRawUnsafe<{ total: number }[]>(
@@ -15,7 +15,7 @@ describe('UnidadeDeTrabalho com Prisma (e2e)', () => {
   };
 
   const inserir = (valor: string) =>
-    prisma.cliente.$executeRawUnsafe(
+    prisma.client.$executeRawUnsafe(
       'INSERT INTO teste_unidade_de_trabalho (valor) VALUES ($1)',
       valor,
     );
@@ -27,7 +27,7 @@ describe('UnidadeDeTrabalho com Prisma (e2e)', () => {
     await moduleRef.init();
 
     prisma = moduleRef.get(PrismaService);
-    unidadeDeTrabalho = moduleRef.get(UnidadeDeTrabalho);
+    unitOfWork = moduleRef.get(UnitOfWork);
 
     await prisma.$executeRawUnsafe(
       'CREATE TABLE IF NOT EXISTS teste_unidade_de_trabalho (id SERIAL PRIMARY KEY, valor TEXT NOT NULL)',
@@ -46,7 +46,7 @@ describe('UnidadeDeTrabalho com Prisma (e2e)', () => {
   });
 
   it('grava todas as operações quando o trabalho termina sem erro', async () => {
-    await unidadeDeTrabalho.executar(async () => {
+    await unitOfWork.execute(async () => {
       await inserir('pedido');
       await inserir('baixa de estoque');
     });
@@ -56,7 +56,7 @@ describe('UnidadeDeTrabalho com Prisma (e2e)', () => {
 
   it('desfaz todas as operações quando o trabalho lança um erro', async () => {
     await expect(
-      unidadeDeTrabalho.executar(async () => {
+      unitOfWork.execute(async () => {
         await inserir('pedido');
         throw new Error('estoque insuficiente');
       }),
@@ -67,9 +67,9 @@ describe('UnidadeDeTrabalho com Prisma (e2e)', () => {
 
   it('reaproveita a transação atual em uma chamada aninhada', async () => {
     await expect(
-      unidadeDeTrabalho.executar(async () => {
+      unitOfWork.execute(async () => {
         await inserir('externo');
-        await unidadeDeTrabalho.executar(() => inserir('interno'));
+        await unitOfWork.execute(() => inserir('interno'));
         throw new Error('falha depois do trabalho aninhado');
       }),
     ).rejects.toThrow();
@@ -78,10 +78,8 @@ describe('UnidadeDeTrabalho com Prisma (e2e)', () => {
   });
 
   it('devolve o valor produzido pelo trabalho', async () => {
-    const resultado = await unidadeDeTrabalho.executar(() =>
-      Promise.resolve(42),
-    );
+    const resultado = await unitOfWork.execute(() => Promise.resolve(13));
 
-    expect(resultado).toBe(42);
+    expect(resultado).toBe(13);
   });
 });

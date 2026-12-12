@@ -13,8 +13,8 @@ export class ConsultaPaginadaDto {
     description: 'Página desejada',
   })
   @Type(() => Number)
-  @IsInt({ message: 'page deve ser um número inteiro' })
   @Min(1, { message: 'page deve ser maior ou igual a 1' })
+  @IsInt({ message: 'page deve ser um número inteiro' })
   page: number = 1;
 
   @ApiPropertyOptional({
@@ -24,9 +24,9 @@ export class ConsultaPaginadaDto {
     description: 'Quantidade de itens por página',
   })
   @Type(() => Number)
-  @IsInt({ message: 'limit deve ser um número inteiro' })
-  @Min(1, { message: 'limit deve ser maior ou igual a 1' })
   @Max(LIMITE_MAXIMO, { message: `limit deve ser no máximo ${LIMITE_MAXIMO}` })
+  @Min(1, { message: 'limit deve ser maior ou igual a 1' })
+  @IsInt({ message: 'limit deve ser um número inteiro' })
   limit: number = LIMITE_PADRAO;
 
   paraPaginacao(): Paginacao {

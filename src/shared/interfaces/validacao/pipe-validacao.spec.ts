@@ -1,7 +1,21 @@
 import { UnprocessableEntityException } from '@nestjs/common';
 import { Type } from 'class-transformer';
-import { IsInt, IsString, Min, ValidateNested } from 'class-validator';
+import {
+  IsInt,
+  IsNotEmpty,
+  IsString,
+  MaxLength,
+  Min,
+  ValidateNested,
+} from 'class-validator';
 import { criarPipeValidacao } from './pipe-validacao';
+
+class ClienteDto {
+  @MaxLength(5, { message: 'nome deve ter no máximo 5 caracteres' })
+  @IsString({ message: 'nome deve ser um texto' })
+  @IsNotEmpty({ message: 'nome é obrigatório' })
+  nome!: string;
+}
 
 class ItemDto {
   @IsInt({ message: 'quantidade deve ser um número inteiro' })
@@ -56,4 +70,23 @@ describe('criarPipeValidacao', () => {
     });
     expect(resultado).toBeInstanceOf(PedidoDto);
   });
+
+  it.each([
+    [{}, 'nome é obrigatório'],
+    [{ nome: 7 }, 'nome deve ser um texto'],
+    [{ nome: 'Severino' }, 'nome deve ter no máximo 5 caracteres'],
+  ])(
+    'informa só o primeiro problema de cada campo (%j)',
+    async (corpo, problema) => {
+      const erro: unknown = await pipe
+        .transform(corpo, { type: 'body', metatype: ClienteDto })
+        .catch((e: UnprocessableEntityException) => e);
+
+      expect((erro as UnprocessableEntityException).getResponse()).toEqual({
+        error: 'VALIDATION_ERROR',
+        message: 'Invalid request data.',
+        details: [{ field: 'nome', issue: problema }],
+      });
+    },
+  );
 });

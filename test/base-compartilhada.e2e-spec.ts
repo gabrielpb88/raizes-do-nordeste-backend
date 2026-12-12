@@ -161,6 +161,9 @@ describe('Base compartilhada (e2e)', () => {
         error: 'BAD_REQUEST',
         message: 'Request body is not valid JSON.',
       });
+      const requestId = resposta.header['x-request-id'];
+      expect(requestId).toMatch(FORMATO_UUID);
+      expect((resposta.body as RespostaErroDto).requestId).toBe(requestId);
     });
   });
 
@@ -191,10 +194,7 @@ describe('Base compartilhada (e2e)', () => {
         .expect(422);
 
       const corpo = resposta.body as RespostaErroDto;
-      expect(corpo.details).toContainEqual({
-        field: campo,
-        issue: problema,
-      });
+      expect(corpo.details).toEqual([{ field: campo, issue: problema }]);
     });
   });
 

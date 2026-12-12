@@ -37,6 +37,11 @@
       "key": "baseUrl",
       "value": "http://localhost:3000",
       "type": "string"
+    },
+    {
+      "key": "unidadeId",
+      "value": "",
+      "type": "string"
     }
   ],
   "item": [
@@ -155,6 +160,822 @@
                   "  pm.expect(corpo.error).to.eql('NOT_FOUND');",
                   "  pm.expect(corpo.message).to.eql('Route POST /health not found.');",
                   "  pm.expect(corpo.path).to.eql('/health');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "unidades",
+      "description": "Consulta pública das unidades e cadastro, substituição e abertura/fechamento. A restrição de cadastro e edição ao perfil ADMIN entra com a autenticação.",
+      "item": [
+        {
+          "name": "Cadastrar unidade (nasce FECHADA)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/unidades",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "unidades"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Raízes do Nordeste - Casa Forte\",\n  \"endereco\": \"Rua Dr. João Santos Filho, 300\",\n  \"cidade\": \"Recife\",\n  \"uf\": \"pe\",\n  \"horarioFuncionamento\": \"Seg a Sex 7h-19h; Sáb 8h-13h\",\n  \"situacao\": \"ABERTA\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "const camposUnidade = ['id', 'nome', 'endereco', 'cidade', 'uf', 'horarioFuncionamento', 'situacao', 'criadoEm'];",
+                  "",
+                  "pm.test('Devolve a unidade criada, FECHADA e com a UF normalizada', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo).to.have.all.keys(camposUnidade);",
+                  "  pm.expect(corpo.id).to.be.a('number');",
+                  "  pm.expect(corpo.nome).to.eql('Raízes do Nordeste - Casa Forte');",
+                  "  pm.expect(corpo.uf).to.eql('PE');",
+                  "  pm.expect(corpo.situacao).to.eql('FECHADA');",
+                  "  pm.expect(new Date(corpo.criadoEm).toISOString()).to.eql(corpo.criadoEm);",
+                  "  pm.collectionVariables.set('unidadeId', corpo.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cadastrar unidade com dados inválidos retorna 422",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/unidades",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "unidades"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"   \",\n  \"uf\": \"XX\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 422', () => {",
+                  "  pm.response.to.have.status(422);",
+                  "});",
+                  "",
+                  "pm.test('Erro VALIDATION_ERROR com os campos inválidos', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo.error).to.eql('VALIDATION_ERROR');",
+                  "  pm.expect(corpo.message).to.eql('Invalid request data.');",
+                  "  pm.expect(corpo.details.map((d) => d.field)).to.have.members([\"nome\", \"endereco\", \"cidade\", \"uf\", \"horarioFuncionamento\"]);",
+                  "  pm.expect(corpo.details).to.deep.include({ field: 'nome', issue: 'nome é obrigatório' });",
+                  "  pm.expect(corpo.details).to.deep.include({ field: 'uf', issue: 'uf deve ser a sigla de um estado brasileiro' });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cadastrar unidade com JSON malformado retorna 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/unidades",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "unidades"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"nome\": \"Raízes do Nordeste\", }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => {",
+                  "  pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test('Erro BAD_REQUEST', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo.error).to.eql('BAD_REQUEST');",
+                  "  pm.expect(corpo.message).to.eql('Request body is not valid JSON.');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar unidade",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/unidades/{{unidadeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "unidades",
+                "{{unidadeId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const camposUnidade = ['id', 'nome', 'endereco', 'cidade', 'uf', 'horarioFuncionamento', 'situacao', 'criadoEm'];",
+                  "",
+                  "pm.test('Devolve a unidade cadastrada', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo).to.have.all.keys(camposUnidade);",
+                  "  pm.expect(corpo.id).to.eql(Number(pm.collectionVariables.get('unidadeId')));",
+                  "  pm.expect(corpo.nome).to.eql('Raízes do Nordeste - Casa Forte');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar unidade inexistente retorna 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/unidades/2147483647",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "unidades",
+                "2147483647"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404', () => {",
+                  "  pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test('Erro UNIDADE_NAO_ENCONTRADA', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo.error).to.eql('UNIDADE_NAO_ENCONTRADA');",
+                  "  pm.expect(corpo.message).to.eql('Unidade 2147483647 não encontrada.');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar unidade com id inválido retorna 422",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/unidades/abc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "unidades",
+                "abc"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 422', () => {",
+                  "  pm.response.to.have.status(422);",
+                  "});",
+                  "",
+                  "pm.test('Erro VALIDATION_ERROR com os campos inválidos', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo.error).to.eql('VALIDATION_ERROR');",
+                  "  pm.expect(corpo.message).to.eql('Invalid request data.');",
+                  "  pm.expect(corpo.details.map((d) => d.field)).to.have.members([\"id\"]);",
+                  "  pm.expect(corpo.details[0].issue).to.eql('id deve ser um número inteiro positivo');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar unidades",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/unidades",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "unidades"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Resposta paginada com os valores padrão', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo).to.have.all.keys('itens', 'pagina', 'limite', 'total', 'totalPaginas');",
+                  "  pm.expect(corpo.pagina).to.eql(1);",
+                  "  pm.expect(corpo.limite).to.eql(20);",
+                  "  pm.expect(corpo.itens).to.be.an('array');",
+                  "  pm.expect(corpo.itens.length).to.be.at.most(20);",
+                  "  pm.expect(corpo.totalPaginas).to.eql(Math.ceil(corpo.total / corpo.limite));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar unidades filtrando por cidade e situação",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/unidades?cidade=RECIFE&situacao=FECHADA&page=1&limit=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "unidades"
+              ],
+              "query": [
+                {
+                  "key": "cidade",
+                  "value": "RECIFE"
+                },
+                {
+                  "key": "situacao",
+                  "value": "FECHADA"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "5"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Só devolve unidades FECHADAS de Recife, sem diferenciar maiúsculas', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo.limite).to.eql(5);",
+                  "  pm.expect(corpo.itens.length).to.be.above(0);",
+                  "  corpo.itens.forEach((unidade) => {",
+                  "    pm.expect(unidade.cidade.toLowerCase()).to.eql('recife');",
+                  "    pm.expect(unidade.situacao).to.eql('FECHADA');",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar unidades com situação inválida retorna 422",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/unidades?situacao=FUNCIONANDO",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "unidades"
+              ],
+              "query": [
+                {
+                  "key": "situacao",
+                  "value": "FUNCIONANDO"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 422', () => {",
+                  "  pm.response.to.have.status(422);",
+                  "});",
+                  "",
+                  "pm.test('Erro VALIDATION_ERROR com os campos inválidos', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo.error).to.eql('VALIDATION_ERROR');",
+                  "  pm.expect(corpo.message).to.eql('Invalid request data.');",
+                  "  pm.expect(corpo.details.map((d) => d.field)).to.have.members([\"situacao\"]);",
+                  "  pm.expect(corpo.details[0].issue).to.eql('situacao deve ser ABERTA ou FECHADA');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar unidades com limit acima do máximo retorna 422",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/unidades?limit=101",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "unidades"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "101"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 422', () => {",
+                  "  pm.response.to.have.status(422);",
+                  "});",
+                  "",
+                  "pm.test('Erro VALIDATION_ERROR com os campos inválidos', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo.error).to.eql('VALIDATION_ERROR');",
+                  "  pm.expect(corpo.message).to.eql('Invalid request data.');",
+                  "  pm.expect(corpo.details.map((d) => d.field)).to.have.members([\"limit\"]);",
+                  "  pm.expect(corpo.details[0].issue).to.eql('limit deve ser no máximo 100');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Substituir dados da unidade",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/unidades/{{unidadeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "unidades",
+                "{{unidadeId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Raízes do Nordeste - Casa Forte (reformada)\",\n  \"endereco\": \"Rua Dr. João Santos Filho, 320\",\n  \"cidade\": \"Recife\",\n  \"uf\": \"PE\",\n  \"horarioFuncionamento\": \"Todos os dias 7h-21h\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Substitui os dados cadastrais sem alterar a situação', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo.id).to.eql(Number(pm.collectionVariables.get('unidadeId')));",
+                  "  pm.expect(corpo.nome).to.eql('Raízes do Nordeste - Casa Forte (reformada)');",
+                  "  pm.expect(corpo.endereco).to.eql('Rua Dr. João Santos Filho, 320');",
+                  "  pm.expect(corpo.horarioFuncionamento).to.eql('Todos os dias 7h-21h');",
+                  "  pm.expect(corpo.situacao).to.eql('FECHADA');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Substituir unidade sem todos os campos retorna 422",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/unidades/{{unidadeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "unidades",
+                "{{unidadeId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Só o nome\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 422', () => {",
+                  "  pm.response.to.have.status(422);",
+                  "});",
+                  "",
+                  "pm.test('Erro VALIDATION_ERROR com os campos inválidos', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo.error).to.eql('VALIDATION_ERROR');",
+                  "  pm.expect(corpo.message).to.eql('Invalid request data.');",
+                  "  pm.expect(corpo.details.map((d) => d.field)).to.have.members([\"endereco\", \"cidade\", \"uf\", \"horarioFuncionamento\"]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Substituir unidade inexistente retorna 404",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/unidades/2147483647",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "unidades",
+                "2147483647"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Raízes do Nordeste - Casa Forte (reformada)\",\n  \"endereco\": \"Rua Dr. João Santos Filho, 320\",\n  \"cidade\": \"Recife\",\n  \"uf\": \"PE\",\n  \"horarioFuncionamento\": \"Todos os dias 7h-21h\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404', () => {",
+                  "  pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test('Erro UNIDADE_NAO_ENCONTRADA', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo.error).to.eql('UNIDADE_NAO_ENCONTRADA');",
+                  "  pm.expect(corpo.message).to.eql('Unidade 2147483647 não encontrada.');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Abrir unidade",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/unidades/{{unidadeId}}/situacao",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "unidades",
+                "{{unidadeId}}",
+                "situacao"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"situacao\": \"ABERTA\",\n  \"nome\": \"Campo ignorado\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Unidade fica ABERTA e os outros campos não mudam', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo.situacao).to.eql('ABERTA');",
+                  "  pm.expect(corpo.nome).to.eql('Raízes do Nordeste - Casa Forte (reformada)');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Fechar unidade",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/unidades/{{unidadeId}}/situacao",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "unidades",
+                "{{unidadeId}}",
+                "situacao"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"situacao\": \"FECHADA\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Unidade fica FECHADA', () => {",
+                  "  pm.expect(pm.response.json().situacao).to.eql('FECHADA');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Alterar situação com valor inválido retorna 422",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/unidades/{{unidadeId}}/situacao",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "unidades",
+                "{{unidadeId}}",
+                "situacao"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"situacao\": \"aberta\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 422', () => {",
+                  "  pm.response.to.have.status(422);",
+                  "});",
+                  "",
+                  "pm.test('Erro VALIDATION_ERROR com os campos inválidos', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo.error).to.eql('VALIDATION_ERROR');",
+                  "  pm.expect(corpo.message).to.eql('Invalid request data.');",
+                  "  pm.expect(corpo.details.map((d) => d.field)).to.have.members([\"situacao\"]);",
+                  "  pm.expect(corpo.details[0].issue).to.eql('situacao deve ser ABERTA ou FECHADA');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Alterar situação de unidade inexistente retorna 404",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/unidades/2147483647/situacao",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "unidades",
+                "2147483647",
+                "situacao"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"situacao\": \"ABERTA\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404', () => {",
+                  "  pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test('Erro UNIDADE_NAO_ENCONTRADA', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo.error).to.eql('UNIDADE_NAO_ENCONTRADA');",
+                  "  pm.expect(corpo.message).to.eql('Unidade 2147483647 não encontrada.');",
                   "});"
                 ]
               }
