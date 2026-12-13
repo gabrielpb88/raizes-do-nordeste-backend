@@ -24,7 +24,34 @@ model Unidade {
   horarioFuncionamento String          @map("horario_funcionamento")
   situacao             SituacaoUnidade @default(FECHADA)
   criadoEm             DateTime        @default(now()) @map("criado_em") @db.Timestamptz(3)
+  usuarios             Usuario[]
 
   @@index([situacao])
   @@map("unidade")
+}
+
+enum Perfil {
+  CLIENTE
+  ATENDENTE
+  COZINHA
+  GERENTE
+  ADMIN
+
+  @@map("perfil")
+}
+
+model Usuario {
+  id        Int      @id @default(autoincrement())
+  unidadeId Int?     @map("unidade_id")
+  nome      String   @db.VarChar(100)
+  email     String?  @unique @db.VarChar(254)
+  matricula String?  @unique @db.Char(4)
+  senhaHash String   @map("senha_hash") @db.VarChar(255)
+  perfil    Perfil
+  ativo     Boolean  @default(true)
+  criadoEm  DateTime @default(now()) @map("criado_em") @db.Timestamptz(3)
+  unidade   Unidade? @relation(fields: [unidadeId], references: [id], onDelete: Restrict)
+
+  @@index([unidadeId, perfil])
+  @@map("usuario")
 }

@@ -1,6 +1,17 @@
 import 'dotenv/config';
 import { PrismaPg } from '@prisma/adapter-pg';
+import * as argon2 from 'argon2';
 import { Prisma, PrismaClient } from '../src/shared/infra/prisma/gerado/client';
+
+export const SENHA_DEMONSTRACAO = 'Raizes@Nordeste';
+
+interface UsuarioSeed {
+  nome: string;
+  perfil: 'CLIENTE' | 'ADMIN' | 'ATENDENTE' | 'COZINHA' | 'GERENTE';
+  email?: string;
+  matricula?: string;
+  unidade?: string;
+}
 
 interface EtapaSeed {
   nome: string;
@@ -34,6 +45,46 @@ const unidades: Prisma.UnidadeCreateInput[] = [
   },
 ];
 
+const BOA_VIAGEM = 'Raízes do Nordeste - Boa Viagem';
+const ALDEOTA = 'Raízes do Nordeste - Aldeota';
+
+const usuarios: UsuarioSeed[] = [
+  {
+    nome: 'Administração da Matriz',
+    perfil: 'ADMIN',
+    email: 'admin@raizesdonordeste.example',
+  },
+  {
+    nome: 'Maria da Silva',
+    perfil: 'CLIENTE',
+    email: 'maria.silva@email.example',
+  },
+  {
+    nome: 'Joana Gerente',
+    perfil: 'GERENTE',
+    matricula: '1001',
+    unidade: BOA_VIAGEM,
+  },
+  {
+    nome: 'Pedro Atendente',
+    perfil: 'ATENDENTE',
+    matricula: '1002',
+    unidade: BOA_VIAGEM,
+  },
+  {
+    nome: 'Severina Cozinha',
+    perfil: 'COZINHA',
+    matricula: '1003',
+    unidade: BOA_VIAGEM,
+  },
+  {
+    nome: 'Carlos Gerente',
+    perfil: 'GERENTE',
+    matricula: '2001',
+    unidade: ALDEOTA,
+  },
+];
+
 const etapas: EtapaSeed[] = [
   {
     nome: 'unidades',
@@ -46,6 +97,39 @@ const etapas: EtapaSeed[] = [
         if (!existente) {
           await prisma.unidade.create({ data: unidade });
         }
+      }
+    },
+  },
+  {
+    nome: 'usuários (um por perfil)',
+    executar: async (prisma) => {
+      const senhaHash = await argon2.hash(SENHA_DEMONSTRACAO, {
+        type: argon2.argon2id,
+      });
+
+      for (const usuario of usuarios) {
+        const unidade = usuario.unidade
+          ? await prisma.unidade.findFirstOrThrow({
+              where: { nome: usuario.unidade },
+            })
+          : null;
+        const dados = {
+          nome: usuario.nome,
+          perfil: usuario.perfil,
+          email: usuario.email ?? null,
+          matricula: usuario.matricula ?? null,
+          unidadeId: unidade?.id ?? null,
+          senhaHash,
+          ativo: true,
+        };
+
+        await prisma.usuario.upsert({
+          where: usuario.email
+            ? { email: usuario.email }
+            : { matricula: usuario.matricula },
+          create: dados,
+          update: dados,
+        });
       }
     },
   },
