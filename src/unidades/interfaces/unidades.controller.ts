@@ -20,6 +20,10 @@ import {
   ApiTags,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
+import type { UsuarioAutenticado } from '../../shared/domain/usuario-autenticado';
+import { Autenticado } from '../../shared/interfaces/auth/autenticado.decorator';
+import { Publica } from '../../shared/interfaces/auth/publica.decorator';
+import { UsuarioLogado } from '../../shared/interfaces/auth/usuario-logado.decorator';
 import { RespostaErroDto } from '../../shared/interfaces/erros/resposta-erro.dto';
 import { ParseIdPipe } from '../../shared/interfaces/validacao/parse-id.pipe';
 import { AlterarSituacaoUnidadeUseCase } from '../app/alterar-situacao-unidade.use-case';
@@ -48,6 +52,7 @@ export class UnidadesController {
   ) {}
 
   @Get()
+  @Publica()
   @ApiOperation({
     summary: 'Lista as unidades da rede',
     description:
@@ -69,6 +74,7 @@ export class UnidadesController {
   }
 
   @Get(':id')
+  @Publica()
   @ApiOperation({
     summary: 'Consulta uma unidade',
     description: 'Rota pública.',
@@ -84,10 +90,11 @@ export class UnidadesController {
   }
 
   @Post()
+  @Autenticado('ADMIN')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
     summary: 'Cadastra uma unidade',
-    description: 'A unidade é criada com a situação FECHADA.',
+    description: 'Somente ADMIN. A unidade é criada com a situação FECHADA.',
   })
   @ApiCreatedResponse({ type: UnidadeDto })
   @ApiBadRequestResponse({
@@ -99,10 +106,11 @@ export class UnidadesController {
   }
 
   @Put(':id')
+  @Autenticado('ADMIN')
   @ApiOperation({
     summary: 'Substitui os dados cadastrais de uma unidade',
     description:
-      'Todos os campos são obrigatórios. A situação não é alterada por esta rota.',
+      'Somente ADMIN. Todos os campos são obrigatórios. A situação não é alterada por esta rota.',
   })
   @ApiParam({ name: 'id', type: Number, example: 1 })
   @ApiOkResponse({ type: UnidadeDto })
@@ -124,9 +132,11 @@ export class UnidadesController {
   }
 
   @Patch(':id/situacao')
+  @Autenticado('ADMIN', 'GERENTE')
   @ApiOperation({
     summary: 'Abre ou fecha uma unidade',
-    description: 'Aceita apenas o campo situacao (ABERTA ou FECHADA).',
+    description:
+      'Aceita apenas o campo situacao (ABERTA ou FECHADA). ADMIN altera qualquer unidade; GERENTE, só a própria (RN12).',
   })
   @ApiParam({ name: 'id', type: Number, example: 1 })
   @ApiOkResponse({ type: UnidadeDto })
@@ -139,11 +149,12 @@ export class UnidadesController {
     description: 'Unidade não encontrada (UNIDADE_NAO_ENCONTRADA)',
   })
   async alterarSituacao(
+    @UsuarioLogado() usuario: UsuarioAutenticado,
     @Param('id', ParseIdPipe) id: number,
     @Body() dados: AlterarSituacaoUnidadeDto,
   ): Promise<UnidadeDto> {
     return UnidadeDto.deUnidade(
-      await this.alterarSituacaoUnidade.executar(id, dados.situacao),
+      await this.alterarSituacaoUnidade.executar(usuario, id, dados.situacao),
     );
   }
 }

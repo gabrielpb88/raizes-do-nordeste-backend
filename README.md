@@ -56,6 +56,23 @@ npm run prisma:deploy   # aplica as migrations pendentes
 npm run prisma:seed     # insere os dados fictícios (pode rodar mais de uma vez)
 ```
 
+O seed cria três unidades fictícias e um usuário de demonstração por perfil, todos com a senha **`Raizes@Nordeste`**. São dados fictícios, só para testes; rodar o seed de novo devolve esses usuários à senha e à situação originais.
+
+| Perfil    | Login                             | Unidade             |
+| --------- | --------------------------------- | ------------------- |
+| ADMIN     | e-mail `admin@raizes.com.br`      | toda a rede         |
+| CLIENTE   | e-mail `maria.silva@email.com.br` |                     |
+| GERENTE   | matrícula `1001`                  | Boa Viagem (Recife) |
+| ATENDENTE | matrícula `1002`                  | Boa Viagem (Recife) |
+| COZINHA   | matrícula `1003`                  | Boa Viagem (Recife) |
+| GERENTE   | matrícula `2001`                  | Aldeota (Fortaleza) |
+
+## Autenticação
+
+Faça login em `POST /auth/login`: clientes e ADMIN com `{ "email", "senha" }`, funcionários com `{ "matricula", "senha" }`. A resposta traz o `token`, que vai nas rotas protegidas no cabeçalho `Authorization: Bearer <token>` (no Swagger, pelo botão **Authorize**). O token expira conforme `JWT_EXPIRES_IN`.
+
+Sem token, ou com token inválido ou expirado, a resposta é 401; com perfil sem permissão, 403. Funcionários só acessam dados da própria unidade.
+
 ## Testes
 
 ```bash
@@ -65,7 +82,7 @@ npm run test:e2e   # testes e2e (precisam do banco no ar: docker compose up -d b
 
 ### Coleção Postman
 
-A coleção `docs/postman/raizes-do-nordeste.postman_collection.json` tem as requisições e os testes de cada recurso. Importe o arquivo no Postman e ajuste a variável `baseUrl` da coleção (padrão `http://localhost:3000`).
+A coleção `docs/postman/raizes-do-nordeste.postman_collection.json` tem as requisições e os testes de cada recurso. Importe o arquivo no Postman e ajuste a variável `baseUrl` da coleção (padrão `http://localhost:3000`). Rode a coleção inteira, na ordem, com o seed aplicado: a pasta `auth` faz login com os usuários do seed e guarda os tokens usados pelas demais pastas.
 
 Para rodar pela linha de comando, com a API no ar:
 

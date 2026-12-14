@@ -11,3 +11,19 @@ export function ToUpperCase(): PropertyDecorator {
     typeof value === 'string' ? value.trim().toUpperCase() : value,
   );
 }
+
+export function ToLowerCase(): PropertyDecorator {
+  return Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim().toLowerCase() : value,
+  );
+}
+
+export function ToBoolean(): PropertyDecorator {
+  return Transform(({ value }: { value: unknown }) => {
+    if (value === 'true') {
+      return true;
+    }
+
+    return value === 'false' ? false : value;
+  });
+}

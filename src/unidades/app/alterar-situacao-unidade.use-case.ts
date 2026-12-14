@@ -1,4 +1,6 @@
 import { Injectable } from '@nestjs/common';
+import { UsuarioAutenticado } from '../../shared/domain/usuario-autenticado';
+import { garantirPermissaoParaAlterarSituacao } from '../domain/permissoes-unidade';
 import { SituacaoUnidade, Unidade } from '../domain/unidade';
 import { UnidadeRepository } from '../domain/unidade.repository';
 import { BuscarUnidadeUseCase } from './buscar-unidade.use-case';
@@ -10,7 +12,12 @@ export class AlterarSituacaoUnidadeUseCase {
     private readonly buscarUnidade: BuscarUnidadeUseCase,
   ) {}
 
-  async executar(id: number, situacao: SituacaoUnidade): Promise<Unidade> {
+  async executar(
+    ator: UsuarioAutenticado,
+    id: number,
+    situacao: SituacaoUnidade,
+  ): Promise<Unidade> {
+    garantirPermissaoParaAlterarSituacao(ator, id);
     const unidade = await this.buscarUnidade.executar(id);
     unidade.alterarSituacao(situacao);
 

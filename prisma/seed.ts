@@ -52,12 +52,12 @@ const usuarios: UsuarioSeed[] = [
   {
     nome: 'Administração da Matriz',
     perfil: 'ADMIN',
-    email: 'admin@raizesdonordeste.example',
+    email: 'admin@raizes.com.br',
   },
   {
     nome: 'Maria da Silva',
     perfil: 'CLIENTE',
-    email: 'maria.silva@email.example',
+    email: 'maria.silva@email.com.br',
   },
   {
     nome: 'Joana Gerente',

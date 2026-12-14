@@ -1,21 +1,8 @@
 import { UnprocessableEntityException } from '@nestjs/common';
 import { Type } from 'class-transformer';
-import {
-  IsInt,
-  IsNotEmpty,
-  IsString,
-  MaxLength,
-  Min,
-  ValidateNested,
-} from 'class-validator';
+import { IsInt, IsString, Min, ValidateNested } from 'class-validator';
+import { CadastrarClienteDto } from '../../../usuarios/interfaces/cadastrar-cliente.dto';
 import { criarPipeValidacao } from './pipe-validacao';
-
-class ClienteDto {
-  @MaxLength(5, { message: 'nome deve ter no máximo 5 caracteres' })
-  @IsString({ message: 'nome deve ser um texto' })
-  @IsNotEmpty({ message: 'nome é obrigatório' })
-  nome!: string;
-}
 
 class ItemDto {
   @IsInt({ message: 'quantidade deve ser um número inteiro' })
@@ -31,6 +18,26 @@ class PedidoDto {
   @Type(() => ItemDto)
   itens!: ItemDto[];
 }
+
+const clienteSemNome = { email: 'maria@email.com.br', senha: 'Cuscuz@2026' };
+
+const primeiroProblemaPorCampo = [
+  {
+    descricao: 'nome ausente',
+    corpo: clienteSemNome,
+    problema: 'nome é obrigatório',
+  },
+  {
+    descricao: 'nome numérico',
+    corpo: { ...clienteSemNome, nome: 7 },
+    problema: 'nome deve ser um texto',
+  },
+  {
+    descricao: 'nome com 101 caracteres',
+    corpo: { ...clienteSemNome, nome: 'a'.repeat(101) },
+    problema: 'nome deve ter no máximo 100 caracteres',
+  },
+];
 
 describe('criarPipeValidacao', () => {
   const pipe = criarPipeValidacao();
@@ -71,15 +78,10 @@ describe('criarPipeValidacao', () => {
     expect(resultado).toBeInstanceOf(PedidoDto);
   });
 
-  it.each([
-    [{}, 'nome é obrigatório'],
-    [{ nome: 7 }, 'nome deve ser um texto'],
-    [{ nome: 'Severino' }, 'nome deve ter no máximo 5 caracteres'],
-  ])(
-    'informa só o primeiro problema de cada campo (%j)',
-    async (corpo, problema) => {
+  for (const { descricao, corpo, problema } of primeiroProblemaPorCampo) {
+    it(`informa só o primeiro problema de cada campo (${descricao})`, async () => {
       const erro: unknown = await pipe
-        .transform(corpo, { type: 'body', metatype: ClienteDto })
+        .transform(corpo, { type: 'body', metatype: CadastrarClienteDto })
         .catch((e: UnprocessableEntityException) => e);
 
       expect((erro as UnprocessableEntityException).getResponse()).toEqual({
@@ -87,6 +89,6 @@ describe('criarPipeValidacao', () => {
         message: 'Invalid request data.',
         details: [{ field: 'nome', issue: problema }],
       });
-    },
-  );
+    });
+  }
 });

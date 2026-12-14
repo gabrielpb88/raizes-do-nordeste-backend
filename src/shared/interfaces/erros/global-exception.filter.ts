@@ -43,6 +43,8 @@ const STATUS_POR_TIPO_DOMINIO: Record<TipoErroDominio, number> = {
   NAO_ENCONTRADO: HttpStatus.NOT_FOUND,
   CONFLITO: HttpStatus.CONFLICT,
   INVALIDO: HttpStatus.UNPROCESSABLE_ENTITY,
+  NAO_AUTENTICADO: HttpStatus.UNAUTHORIZED,
+  PROIBIDO: HttpStatus.FORBIDDEN,
 };
 
 interface ErroConvertido {

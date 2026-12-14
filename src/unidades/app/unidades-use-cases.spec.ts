@@ -1,4 +1,6 @@
 import { calcularDeslocamento, Paginacao } from '../../shared/app/paginacao';
+import { AcessoNegado } from '../../shared/domain/acesso-negado.error';
+import { UsuarioAutenticado } from '../../shared/domain/usuario-autenticado';
 import { DadosCadastraisUnidade, Unidade } from '../domain/unidade';
 import { UnidadeNaoEncontrada } from '../domain/unidade-nao-encontrada.error';
 import {
@@ -54,6 +56,8 @@ class UnidadeRepositoryEmMemoria extends UnidadeRepository {
     return Promise.resolve(salva);
   }
 }
+
+const admin: UsuarioAutenticado = { id: 1, perfil: 'ADMIN', unidadeId: null };
 
 const dadosRecife: DadosCadastraisUnidade = {
   nome: 'Raízes do Nordeste - Boa Viagem',
@@ -123,7 +127,7 @@ describe('Casos de uso de unidades', () => {
       ...dadosRecife,
       nome: 'Raízes do Nordeste - Casa Forte',
     });
-    await alterarSituacao.executar(1, 'ABERTA');
+    await alterarSituacao.executar(admin, 1, 'ABERTA');
 
     const recife = await listar.executar(
       { cidade: 'recife' },
@@ -146,7 +150,7 @@ describe('Casos de uso de unidades', () => {
 
   it('substitui os dados cadastrais mantendo a situação', async () => {
     const criada = await criar.executar(dadosRecife);
-    await alterarSituacao.executar(criada.id!, 'ABERTA');
+    await alterarSituacao.executar(admin, criada.id!, 'ABERTA');
 
     const alterada = await substituir.executar(criada.id!, dadosFortaleza);
 
@@ -162,11 +166,15 @@ describe('Casos de uso de unidades', () => {
   it('altera a situação da unidade', async () => {
     const criada = await criar.executar(dadosRecife);
 
-    const aberta = await alterarSituacao.executar(criada.id!, 'ABERTA');
+    const aberta = await alterarSituacao.executar(admin, criada.id!, 'ABERTA');
     expect(aberta.situacao).toBe('ABERTA');
     expect(aberta.podeReceberPedidos()).toBe(true);
 
-    const fechada = await alterarSituacao.executar(criada.id!, 'FECHADA');
+    const fechada = await alterarSituacao.executar(
+      admin,
+      criada.id!,
+      'FECHADA',
+    );
     expect(fechada.situacao).toBe('FECHADA');
   });
 
@@ -174,8 +182,39 @@ describe('Casos de uso de unidades', () => {
     await expect(substituir.executar(5, dadosRecife)).rejects.toBeInstanceOf(
       UnidadeNaoEncontrada,
     );
-    await expect(alterarSituacao.executar(5, 'ABERTA')).rejects.toBeInstanceOf(
-      UnidadeNaoEncontrada,
-    );
+    await expect(
+      alterarSituacao.executar(admin, 5, 'ABERTA'),
+    ).rejects.toBeInstanceOf(UnidadeNaoEncontrada);
+  });
+
+  it('permite ao GERENTE abrir e fechar só a própria unidade (RN12)', async () => {
+    const propria = await criar.executar(dadosRecife);
+    const outra = await criar.executar(dadosFortaleza);
+    const gerente: UsuarioAutenticado = {
+      id: 2,
+      perfil: 'GERENTE',
+      unidadeId: propria.id!,
+    };
+
+    await expect(
+      alterarSituacao.executar(gerente, propria.id!, 'ABERTA'),
+    ).resolves.toMatchObject({ situacao: 'ABERTA' });
+    await expect(
+      alterarSituacao.executar(gerente, outra.id!, 'ABERTA'),
+    ).rejects.toBeInstanceOf(AcessoNegado);
+    expect((await buscar.executar(outra.id!)).situacao).toBe('FECHADA');
+  });
+
+  it('recusa ATENDENTE alterando a situação, mesmo da própria unidade', async () => {
+    const propria = await criar.executar(dadosRecife);
+    const atendente: UsuarioAutenticado = {
+      id: 3,
+      perfil: 'ATENDENTE',
+      unidadeId: propria.id!,
+    };
+
+    await expect(
+      alterarSituacao.executar(atendente, propria.id!, 'ABERTA'),
+    ).rejects.toBeInstanceOf(AcessoNegado);
   });
 });

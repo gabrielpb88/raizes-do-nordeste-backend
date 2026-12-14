@@ -1,25 +1,18 @@
-import { INestApplication } from '@nestjs/common';
 import { OpenAPIObject } from '@nestjs/swagger';
-import { Test } from '@nestjs/testing';
 import { randomUUID } from 'node:crypto';
-import request from 'supertest';
-import { App } from 'supertest/types';
-import { AppModule } from '../src/app.module';
-import { PrismaService } from '../src/shared/infra/prisma/prisma.service';
 import { RespostaErroDto } from '../src/shared/interfaces/erros/resposta-erro.dto';
-import { configurarSwagger } from '../src/shared/interfaces/swagger';
 import {
   UnidadeDto,
   UnidadesPaginadasDto,
 } from '../src/unidades/interfaces/unidade.dto';
+import { Cenario, UsuarioDeTeste } from './apoio/cenario';
 
 const ID_INEXISTENTE = 2147483647;
 
 describe('Unidades (e2e)', () => {
-  let app: INestApplication<App>;
-  let prisma: PrismaService;
+  let cenario: Cenario;
+  let admin: UsuarioDeTeste;
   const cidade = `Cidade Teste ${randomUUID().slice(0, 8)}`;
-  const idsCriados: number[] = [];
 
   const dadosValidos = () => ({
     nome: '  Raízes do Nordeste - Teste  ',
@@ -32,33 +25,24 @@ describe('Unidades (e2e)', () => {
   async function criarUnidade(
     dados: Record<string, unknown> = dadosValidos(),
   ): Promise<UnidadeDto> {
-    const resposta = await request(app.getHttpServer())
+    const resposta = await cenario
+      .http()
       .post('/unidades')
+      .auth(admin.token, { type: 'bearer' })
       .send(dados)
       .expect(201);
     const unidade = resposta.body as UnidadeDto;
-    idsCriados.push(unidade.id);
+    cenario.registrarUnidade(unidade.id);
 
     return unidade;
   }
 
   beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-
-    app = moduleRef.createNestApplication({ logger: false });
-    configurarSwagger(app);
-    await app.init();
-    prisma = app.get(PrismaService);
+    cenario = await Cenario.iniciar();
+    admin = await cenario.criarAdmin();
   });
 
-  afterAll(async () => {
-    await prisma.client.unidade.deleteMany({
-      where: { id: { in: idsCriados } },
-    });
-    await app.close();
-  });
+  afterAll(() => cenario.encerrar());
 
   describe('POST /unidades', () => {
     it('cria a unidade FECHADA, normaliza os campos e ignora campos extras', async () => {
@@ -83,8 +67,10 @@ describe('Unidades (e2e)', () => {
     });
 
     it('recusa dados inválidos com 422 e os detalhes de cada campo', async () => {
-      const resposta = await request(app.getHttpServer())
+      const resposta = await cenario
+        .http()
         .post('/unidades')
+        .auth(admin.token, { type: 'bearer' })
         .send({ nome: '   ', endereco: 'a'.repeat(201), cidade: 10, uf: 'XX' })
         .expect(422);
       const corpo = resposta.body as RespostaErroDto;
@@ -112,7 +98,8 @@ describe('Unidades (e2e)', () => {
     it('consulta uma unidade existente', async () => {
       const criada = await criarUnidade();
 
-      const resposta = await request(app.getHttpServer())
+      const resposta = await cenario
+        .http()
         .get(`/unidades/${criada.id}`)
         .expect(200);
 
@@ -120,7 +107,8 @@ describe('Unidades (e2e)', () => {
     });
 
     it('responde 404 UNIDADE_NAO_ENCONTRADA para id inexistente', async () => {
-      const resposta = await request(app.getHttpServer())
+      const resposta = await cenario
+        .http()
         .get(`/unidades/${ID_INEXISTENTE}`)
         .expect(404);
       const corpo = resposta.body as RespostaErroDto;
@@ -130,9 +118,7 @@ describe('Unidades (e2e)', () => {
     });
 
     it('responde 422 para id inválido', async () => {
-      const resposta = await request(app.getHttpServer())
-        .get('/unidades/abc')
-        .expect(422);
+      const resposta = await cenario.http().get('/unidades/abc').expect(422);
       const corpo = resposta.body as RespostaErroDto;
 
       expect(corpo.error).toBe('VALIDATION_ERROR');
@@ -146,12 +132,15 @@ describe('Unidades (e2e)', () => {
     it('filtra por cidade sem diferenciar maiúsculas e por situação, com paginação', async () => {
       const primeira = await criarUnidade();
       const segunda = await criarUnidade();
-      await request(app.getHttpServer())
+      await cenario
+        .http()
         .patch(`/unidades/${segunda.id}/situacao`)
+        .auth(admin.token, { type: 'bearer' })
         .send({ situacao: 'ABERTA' })
         .expect(200);
 
-      const todas = await request(app.getHttpServer())
+      const todas = await cenario
+        .http()
         .get('/unidades')
         .query({ cidade: cidade.toUpperCase(), limit: 100 })
         .expect(200);
@@ -163,7 +152,8 @@ describe('Unidades (e2e)', () => {
         paginaTodas.itens.every((unidade) => unidade.cidade === cidade),
       ).toBe(true);
 
-      const abertas = await request(app.getHttpServer())
+      const abertas = await cenario
+        .http()
         .get('/unidades')
         .query({ cidade, situacao: 'ABERTA' })
         .expect(200);
@@ -177,7 +167,8 @@ describe('Unidades (e2e)', () => {
         totalPaginas: 1,
       });
 
-      const primeiraPagina = await request(app.getHttpServer())
+      const primeiraPagina = await cenario
+        .http()
         .get('/unidades')
         .query({ cidade, page: 1, limit: 1 })
         .expect(200);
@@ -188,7 +179,8 @@ describe('Unidades (e2e)', () => {
     });
 
     it('responde 422 para situação inválida no filtro', async () => {
-      const resposta = await request(app.getHttpServer())
+      const resposta = await cenario
+        .http()
         .get('/unidades')
         .query({ situacao: 'FUNCIONANDO' })
         .expect(422);
@@ -203,13 +195,17 @@ describe('Unidades (e2e)', () => {
   describe('PUT /unidades/:id', () => {
     it('substitui os dados cadastrais sem alterar a situação', async () => {
       const criada = await criarUnidade();
-      await request(app.getHttpServer())
+      await cenario
+        .http()
         .patch(`/unidades/${criada.id}/situacao`)
+        .auth(admin.token, { type: 'bearer' })
         .send({ situacao: 'ABERTA' })
         .expect(200);
 
-      const resposta = await request(app.getHttpServer())
+      const resposta = await cenario
+        .http()
         .put(`/unidades/${criada.id}`)
+        .auth(admin.token, { type: 'bearer' })
         .send({
           nome: 'Raízes do Nordeste - Teste Alterada',
           endereco: 'Av. Alterada, 20',
@@ -233,8 +229,10 @@ describe('Unidades (e2e)', () => {
     it('exige todos os campos', async () => {
       const criada = await criarUnidade();
 
-      const resposta = await request(app.getHttpServer())
+      const resposta = await cenario
+        .http()
         .put(`/unidades/${criada.id}`)
+        .auth(admin.token, { type: 'bearer' })
         .send({ nome: 'Só o nome' })
         .expect(422);
       const corpo = resposta.body as RespostaErroDto;
@@ -248,8 +246,10 @@ describe('Unidades (e2e)', () => {
     });
 
     it('responde 404 para unidade inexistente', async () => {
-      const resposta = await request(app.getHttpServer())
+      const resposta = await cenario
+        .http()
         .put(`/unidades/${ID_INEXISTENTE}`)
+        .auth(admin.token, { type: 'bearer' })
         .send(dadosValidos())
         .expect(404);
 
@@ -263,14 +263,18 @@ describe('Unidades (e2e)', () => {
     it('abre e fecha a unidade, ignorando outros campos', async () => {
       const criada = await criarUnidade();
 
-      const aberta = await request(app.getHttpServer())
+      const aberta = await cenario
+        .http()
         .patch(`/unidades/${criada.id}/situacao`)
+        .auth(admin.token, { type: 'bearer' })
         .send({ situacao: 'ABERTA', nome: 'Nome ignorado' })
         .expect(200);
       expect(aberta.body).toEqual({ ...criada, situacao: 'ABERTA' });
 
-      const fechada = await request(app.getHttpServer())
+      const fechada = await cenario
+        .http()
         .patch(`/unidades/${criada.id}/situacao`)
+        .auth(admin.token, { type: 'bearer' })
         .send({ situacao: 'FECHADA' })
         .expect(200);
       expect((fechada.body as UnidadeDto).situacao).toBe('FECHADA');
@@ -280,8 +284,10 @@ describe('Unidades (e2e)', () => {
       const criada = await criarUnidade();
 
       for (const corpoEnviado of [{}, { situacao: 'aberta' }]) {
-        const resposta = await request(app.getHttpServer())
+        const resposta = await cenario
+          .http()
           .patch(`/unidades/${criada.id}/situacao`)
+          .auth(admin.token, { type: 'bearer' })
           .send(corpoEnviado)
           .expect(422);
 
@@ -292,8 +298,10 @@ describe('Unidades (e2e)', () => {
     });
 
     it('responde 404 para unidade inexistente', async () => {
-      const resposta = await request(app.getHttpServer())
+      const resposta = await cenario
+        .http()
         .patch(`/unidades/${ID_INEXISTENTE}/situacao`)
+        .auth(admin.token, { type: 'bearer' })
         .send({ situacao: 'ABERTA' })
         .expect(404);
 
@@ -303,10 +311,88 @@ describe('Unidades (e2e)', () => {
     });
   });
 
+  describe('permissões', () => {
+    let propria: UnidadeDto;
+    let outra: UnidadeDto;
+    let gerente: UsuarioDeTeste;
+    let atendente: UsuarioDeTeste;
+
+    beforeAll(async () => {
+      propria = await criarUnidade();
+      outra = await criarUnidade();
+      gerente = await cenario.criarFuncionario(
+        admin.token,
+        'GERENTE',
+        propria.id,
+      );
+      atendente = await cenario.criarFuncionario(
+        admin.token,
+        'ATENDENTE',
+        propria.id,
+      );
+    });
+
+    it('responde 401 ao cadastrar sem token', async () => {
+      await cenario.http().post('/unidades').send(dadosValidos()).expect(401);
+    });
+
+    const escritasSoDoAdmin = [
+      { metodo: 'post' as const, caminho: () => '/unidades' },
+      { metodo: 'put' as const, caminho: () => `/unidades/${propria.id}` },
+    ];
+
+    for (const { metodo, caminho } of escritasSoDoAdmin) {
+      it(`responde 403 FORBIDDEN ao GERENTE em ${metodo.toUpperCase()}`, async () => {
+        const resposta = await cenario
+          .http()
+          [metodo](caminho())
+          .auth(gerente.token, { type: 'bearer' })
+          .send(dadosValidos())
+          .expect(403);
+
+        expect((resposta.body as RespostaErroDto).error).toBe('FORBIDDEN');
+      });
+    }
+
+    it('GERENTE abre e fecha a própria unidade', async () => {
+      const resposta = await cenario
+        .http()
+        .patch(`/unidades/${propria.id}/situacao`)
+        .auth(gerente.token, { type: 'bearer' })
+        .send({ situacao: 'ABERTA' })
+        .expect(200);
+
+      expect((resposta.body as UnidadeDto).situacao).toBe('ABERTA');
+    });
+
+    it('responde 403 ACESSO_NEGADO ao GERENTE em outra unidade (RN12)', async () => {
+      const resposta = await cenario
+        .http()
+        .patch(`/unidades/${outra.id}/situacao`)
+        .auth(gerente.token, { type: 'bearer' })
+        .send({ situacao: 'ABERTA' })
+        .expect(403);
+
+      expect(resposta.body).toMatchObject({
+        error: 'ACESSO_NEGADO',
+        message: 'Acesso permitido apenas aos dados da própria unidade.',
+      });
+    });
+
+    it('responde 403 FORBIDDEN ao ATENDENTE, mesmo na própria unidade', async () => {
+      const resposta = await cenario
+        .http()
+        .patch(`/unidades/${propria.id}/situacao`)
+        .auth(atendente.token, { type: 'bearer' })
+        .send({ situacao: 'FECHADA' })
+        .expect(403);
+
+      expect((resposta.body as RespostaErroDto).error).toBe('FORBIDDEN');
+    });
+  });
+
   it('documenta as rotas de unidades no Swagger', async () => {
-    const resposta = await request(app.getHttpServer())
-      .get('/docs-json')
-      .expect(200);
+    const resposta = await cenario.http().get('/docs-json').expect(200);
     const documento = resposta.body as OpenAPIObject;
 
     expect(Object.keys(documento.paths['/unidades'] ?? {}).sort()).toEqual([

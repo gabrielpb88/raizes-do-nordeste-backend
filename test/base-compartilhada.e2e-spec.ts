@@ -14,6 +14,7 @@ import request from 'supertest';
 import { App } from 'supertest/types';
 import { AppModule } from '../src/app.module';
 import { ErroDominio } from '../src/shared/domain/erro-dominio';
+import { Publica } from '../src/shared/interfaces/auth/publica.decorator';
 import { RespostaErroDto } from '../src/shared/interfaces/erros/resposta-erro.dto';
 import { ConsultaPaginadaDto } from '../src/shared/interfaces/paginacao/consulta-paginada.dto';
 import { configurarSwagger } from '../src/shared/interfaces/swagger';
@@ -32,6 +33,7 @@ class CorpoTesteDto {
   canalPedido!: string;
 }
 
+@Publica()
 @Controller('teste')
 class ControllerDeTeste {
   @Post('validacao')
@@ -59,6 +61,24 @@ class ControllerDeTeste {
     throw new Error('internal detail that must not leak');
   }
 }
+
+const paginacoesInvalidas = [
+  {
+    query: 'page=0',
+    campo: 'page',
+    problema: 'page deve ser maior ou igual a 1',
+  },
+  {
+    query: 'limit=101',
+    campo: 'limit',
+    problema: 'limit deve ser no máximo 100',
+  },
+  {
+    query: 'page=abc',
+    campo: 'page',
+    problema: 'page deve ser um número inteiro',
+  },
+];
 
 const FORMATO_UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -184,18 +204,16 @@ describe('Base compartilhada (e2e)', () => {
       expect(resposta.body).toEqual({ pagina: 3, limite: 50 });
     });
 
-    it.each([
-      ['page=0', 'page', 'page deve ser maior ou igual a 1'],
-      ['limit=101', 'limit', 'limit deve ser no máximo 100'],
-      ['page=abc', 'page', 'page deve ser um número inteiro'],
-    ])('recusa %s com 422', async (query, campo, problema) => {
-      const resposta = await request(app.getHttpServer())
-        .get(`/teste/paginacao?${query}`)
-        .expect(422);
+    for (const { query, campo, problema } of paginacoesInvalidas) {
+      it(`recusa ${query} com 422`, async () => {
+        const resposta = await request(app.getHttpServer())
+          .get(`/teste/paginacao?${query}`)
+          .expect(422);
 
-      const corpo = resposta.body as RespostaErroDto;
-      expect(corpo.details).toEqual([{ field: campo, issue: problema }]);
-    });
+        const corpo = resposta.body as RespostaErroDto;
+        expect(corpo.details).toEqual([{ field: campo, issue: problema }]);
+      });
+    }
   });
 
   describe('erros', () => {
