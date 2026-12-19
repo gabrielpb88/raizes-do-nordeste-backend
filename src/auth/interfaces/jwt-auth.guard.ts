@@ -1,6 +1,7 @@
 import { ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { AuthGuard } from '@nestjs/passport';
+import { AUTENTICACAO_OPCIONAL } from '../../shared/interfaces/auth/autenticacao-opcional.decorator';
 import { ROTA_PUBLICA } from '../../shared/interfaces/auth/publica.decorator';
 
 @Injectable()
@@ -10,12 +11,17 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
   }
 
   canActivate(contexto: ExecutionContext) {
-    const publica = this.reflector.getAllAndOverride<boolean | undefined>(ROTA_PUBLICA, [
-      contexto.getHandler(),
-      contexto.getClass(),
-    ]);
+    if (this.marcada(ROTA_PUBLICA, contexto)) {
+      return true;
+    }
 
-    return publica ? true : super.canActivate(contexto);
+    const semToken = !contexto.switchToHttp().getRequest<{ headers: Record<string, unknown> }>().headers.authorization;
+
+    if (semToken && this.marcada(AUTENTICACAO_OPCIONAL, contexto)) {
+      return true;
+    }
+
+    return super.canActivate(contexto);
   }
 
   handleRequest<T>(erro: unknown, usuario: T | false): T {
@@ -24,5 +30,12 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
     }
 
     return usuario;
+  }
+
+  private marcada(chave: string, contexto: ExecutionContext): boolean {
+    return (
+      this.reflector.getAllAndOverride<boolean | undefined>(chave, [contexto.getHandler(), contexto.getClass()]) ??
+      false
+    );
   }
 }

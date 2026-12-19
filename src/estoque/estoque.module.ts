@@ -17,5 +17,6 @@ import { EstoqueController } from './interfaces/estoque.controller';
     ListarMovimentacoesUseCase,
     { provide: EstoqueRepository, useClass: PrismaEstoqueRepository },
   ],
+  exports: [EstoqueRepository],
 })
 export class EstoqueModule {}

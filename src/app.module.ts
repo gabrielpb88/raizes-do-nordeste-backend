@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { AuthModule } from './auth/auth.module';
 import { EstoqueModule } from './estoque/estoque.module';
 import { HealthModule } from './health/health.module';
+import { PedidosModule } from './pedidos/pedidos.module';
 import { ProdutosModule } from './produtos/produtos.module';
 import { validarVariaveisAmbiente } from './shared/infra/configuracao/variaveis-ambiente';
 import { SharedModule } from './shared/shared.module';
@@ -23,6 +24,7 @@ import { UsuariosModule } from './usuarios/usuarios.module';
     AuthModule,
     ProdutosModule,
     EstoqueModule,
+    PedidosModule,
   ],
 })
 export class AppModule {}

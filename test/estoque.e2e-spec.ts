@@ -115,7 +115,7 @@ describe('Estoque (e2e)', () => {
 
       expect(resposta.body).toMatchObject({
         error: 'ESTOQUE_INSUFICIENTE',
-        message: 'Estoque insuficiente para o produto.',
+        message: `Estoque insuficiente para o produto ${produto.id}.`,
       });
       expect(await consultarSaldo(produto.id)).toBe(3);
     });

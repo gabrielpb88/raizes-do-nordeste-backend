@@ -42,6 +42,7 @@ class EstoqueRepositoryEmMemoria extends EstoqueRepository {
       tipo: movimentacao.tipo,
       quantidade: movimentacao.quantidade,
       usuarioId: movimentacao.usuarioId,
+      pedidoId: movimentacao.pedidoId,
       criadoEm: new Date(),
     });
     this.movimentacoes.push(salva);

@@ -27,6 +27,14 @@ export class MovimentacaoEstoqueDto {
   })
   usuarioId!: number | null;
 
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    example: null,
+    description: 'Pedido que gerou a movimentação (baixa da venda); null nas movimentações manuais',
+  })
+  pedidoId!: number | null;
+
   @ApiProperty({ example: '2026-12-19T12:00:00.000Z' })
   criadoEm!: string;
 
@@ -38,6 +46,7 @@ export class MovimentacaoEstoqueDto {
       tipo: movimentacao.tipo,
       quantidade: movimentacao.quantidade,
       usuarioId: movimentacao.usuarioId,
+      pedidoId: movimentacao.pedidoId,
       criadoEm: movimentacao.criadoEm!.toISOString(),
     };
   }

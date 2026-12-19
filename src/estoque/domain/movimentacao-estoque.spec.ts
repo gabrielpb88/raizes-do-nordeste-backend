@@ -7,6 +7,7 @@ const entrada = {
   tipo: 'ENTRADA' as const,
   quantidade: 20,
   usuarioId: 3,
+  pedidoId: null,
 };
 
 describe('MovimentacaoEstoque', () => {

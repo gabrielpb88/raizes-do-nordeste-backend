@@ -37,6 +37,7 @@ export class RegistrarMovimentacaoEstoqueUseCase {
     const movimentacao = MovimentacaoEstoque.criar({
       ...dados,
       usuarioId: ator.id,
+      pedidoId: null,
     });
 
     return this.unitOfWork.execute(async () => {
@@ -45,7 +46,7 @@ export class RegistrarMovimentacaoEstoqueUseCase {
         : await this.estoque.subtrairDoSaldo(movimentacao.unidadeId, movimentacao.produtoId, movimentacao.quantidade);
 
       if (saldo === null) {
-        throw new EstoqueInsuficiente();
+        throw new EstoqueInsuficiente(movimentacao.produtoId);
       }
 
       return {

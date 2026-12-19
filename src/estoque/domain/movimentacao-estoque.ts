@@ -14,6 +14,7 @@ export interface DadosMovimentacao {
   tipo: TipoMovimentacao;
   quantidade: number;
   usuarioId: number | null;
+  pedidoId: number | null;
 }
 
 export interface PropriedadesMovimentacao extends DadosMovimentacao {
@@ -58,6 +59,10 @@ export class MovimentacaoEstoque {
 
   get usuarioId(): number | null {
     return this.dados.usuarioId;
+  }
+
+  get pedidoId(): number | null {
+    return this.dados.pedidoId;
   }
 
   aumentaOSaldo(): boolean {

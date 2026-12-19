@@ -1,0 +1,29 @@
+import { ItemPedido } from './item-pedido';
+import { DadosNovoPedido, Pedido } from './pedido';
+
+function item(produtoId: number, quantidade: number, precoUnitarioEmCentavos = 1000): ItemPedido {
+  return ItemPedido.criar({ produtoId, nome: `Produto ${produtoId}`, quantidade, precoUnitarioEmCentavos });
+}
+
+const pedidoNoApp: DadosNovoPedido = {
+  unidadeId: 1,
+  canalPedido: 'APP',
+  clienteId: 5,
+  registradoPorId: 5,
+  itens: [item(1, 1, 1490), item(2, 1, 750), item(1, 2, 1490)],
+};
+
+describe('Pedido', () => {
+  it('nasce aguardando pagamento, soma itens repetidos e calcula o total', () => {
+    const pedido = Pedido.criar(pedidoNoApp);
+
+    expect(pedido.status).toBe('AGUARDANDO_PAGAMENTO');
+    expect(pedido.itens.map((i) => [i.produtoId, i.quantidade])).toEqual([
+      [1, 3],
+      [2, 1],
+    ]);
+    expect(pedido.subtotalEmCentavos).toBe(5220);
+    expect(pedido.descontoEmCentavos).toBe(0);
+    expect(pedido.totalEmCentavos).toBe(5220);
+  });
+});

@@ -115,6 +115,14 @@ export class Cenario {
     return unidade;
   }
 
+  async abrirUnidade(tokenAdmin: string, unidadeId: number): Promise<void> {
+    await this.http()
+      .patch(`/unidades/${unidadeId}/situacao`)
+      .auth(tokenAdmin, { type: 'bearer' })
+      .send({ situacao: 'ABERTA' })
+      .expect(200);
+  }
+
   async criarFuncionario(token: string, perfil: PerfilFuncionario, unidadeId: number): Promise<UsuarioDeTeste> {
     const resposta = await this.http()
       .post('/usuarios/funcionarios')
@@ -197,6 +205,15 @@ export class Cenario {
           { produtoId: { in: this.produtosCriados } },
           { unidadeId: { in: this.unidadesCriadas } },
           { usuarioId: { in: this.usuariosCriados } },
+        ],
+      },
+    });
+    await this.prisma.client.pedido.deleteMany({
+      where: {
+        OR: [
+          { unidadeId: { in: this.unidadesCriadas } },
+          { clienteId: { in: this.usuariosCriados } },
+          { registradoPorId: { in: this.usuariosCriados } },
         ],
       },
     });

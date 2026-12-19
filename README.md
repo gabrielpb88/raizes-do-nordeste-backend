@@ -87,6 +87,36 @@ Sem token, ou com token inválido ou expirado, a resposta é 401; com perfil sem
 
 O estoque é controlado por unidade. O saldo dos produtos fica em `GET /estoque?unidadeId={id}` e o histórico de movimentações em `GET /estoque/movimentacoes?unidadeId={id}`, para o ADMIN e a equipe da unidade. Entradas e saídas são registradas em `POST /estoque/movimentacoes` pelo ADMIN, pelo GERENTE ou pelo ATENDENTE (os dois últimos só na própria unidade). Uma saída maior que o saldo é recusada com 409 `ESTOQUE_INSUFICIENTE`, inclusive quando duas chegam ao mesmo tempo.
 
+## Pedidos
+
+Pedidos são registrados em `POST /pedidos`, com a unidade, o canal (`canalPedido`: `APP`, `TOTEM`, `BALCAO`, `PICKUP` ou `WEB`) e os itens (`produtoId` e `quantidade`; o mesmo produto repetido tem as quantidades somadas):
+
+```json
+{
+  "unidadeId": 1,
+  "canalPedido": "APP",
+  "itens": [{ "produtoId": 1, "quantidade": 2 }]
+}
+```
+
+- O cliente logado pede para si pelos canais `APP`, `WEB`, `PICKUP` e `TOTEM`.
+- No `TOTEM`, o token é opcional: sem ele, o pedido fica sem cliente.
+- ATENDENTE e GERENTE registram pedidos no `BALCAO` da própria unidade, e o ADMIN no de qualquer unidade, sempre sem cliente.
+- Preços e total vêm do cardápio da unidade; valores enviados pelo cliente são ignorados.
+- O estoque é baixado na mesma transação que registra o pedido, que começa em `AGUARDANDO_PAGAMENTO`.
+
+| Situação | Resposta |
+| --- | --- |
+| `canalPedido` ausente ou inválido | 422 `VALIDATION_ERROR` |
+| Canal que exige login, sem token | 401 `LOGIN_OBRIGATORIO` |
+| Perfil ou canal sem permissão | 403 `ACESSO_NEGADO` |
+| Unidade ou produto inexistente | 404 `UNIDADE_NAO_ENCONTRADA` / `PRODUTO_NAO_ENCONTRADO` |
+| Unidade fechada | 409 `UNIDADE_FECHADA` |
+| Produto fora do cardápio da unidade | 409 `PRODUTO_INDISPONIVEL` |
+| Saldo menor que a quantidade | 409 `ESTOQUE_INSUFICIENTE` |
+
+Em todos esses casos, nada é registrado.
+
 ## Testes
 
 ```bash
@@ -106,7 +136,7 @@ Para rodar pela linha de comando, com a API no ar:
 npx newman run docs/postman/raizes-do-nordeste.postman_collection.json --env-var baseUrl=http://localhost:3000
 ```
 
-A coleção pode ser executada mais de uma vez, mas os registros que ela cria (cliente, funcionário, unidade, categoria e produto com "Coleção" ou "Casa Forte" no nome, além das movimentações de estoque desse produto) ficam no banco. Para voltar ao estado do seed, zere o banco e aplique de novo as migrations e o seed:
+A coleção pode ser executada mais de uma vez, mas os registros que ela cria (cliente, funcionário, unidade, categoria e produto com "Coleção" ou "Casa Forte" no nome, além das movimentações de estoque e dos pedidos desse produto) ficam no banco. Para voltar ao estado do seed, zere o banco e aplique de novo as migrations e o seed:
 
 ```bash
 docker compose down -v && docker compose up -d banco

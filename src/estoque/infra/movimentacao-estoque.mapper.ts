@@ -22,6 +22,7 @@ export function toDomain(registro: RegistroMovimentacao): MovimentacaoEstoque {
     tipo: registro.tipo,
     quantidade: registro.quantidade,
     usuarioId: registro.usuarioId,
+    pedidoId: registro.pedidoId,
     criadoEm: registro.criadoEm,
   });
 }
@@ -33,6 +34,7 @@ export function toPersistence(movimentacao: MovimentacaoEstoque) {
     tipo: movimentacao.tipo,
     quantidade: movimentacao.quantidade,
     usuarioId: movimentacao.usuarioId,
+    pedidoId: movimentacao.pedidoId,
   };
 }
 
