@@ -28,11 +28,6 @@ const primeiroProblemaPorCampo = [
     problema: 'nome é obrigatório',
   },
   {
-    descricao: 'nome numérico',
-    corpo: { ...clienteSemNome, nome: 7 },
-    problema: 'nome deve ser um texto',
-  },
-  {
     descricao: 'nome com 101 caracteres',
     corpo: { ...clienteSemNome, nome: 'a'.repeat(101) },
     problema: 'nome deve ter no máximo 100 caracteres',

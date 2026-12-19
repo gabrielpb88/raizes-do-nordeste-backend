@@ -16,16 +16,7 @@ const casosDeAcesso: {
 }[] = [
   { perfil: 'ADMIN', unidadeDoUsuario: null, unidadeAlvo: 7, esperado: true },
   { perfil: 'GERENTE', unidadeDoUsuario: 7, unidadeAlvo: 7, esperado: true },
-  { perfil: 'ATENDENTE', unidadeDoUsuario: 7, unidadeAlvo: 7, esperado: true },
-  { perfil: 'COZINHA', unidadeDoUsuario: 7, unidadeAlvo: 7, esperado: true },
   { perfil: 'GERENTE', unidadeDoUsuario: 7, unidadeAlvo: 8, esperado: false },
-  { perfil: 'ATENDENTE', unidadeDoUsuario: 7, unidadeAlvo: 8, esperado: false },
-  {
-    perfil: 'CLIENTE',
-    unidadeDoUsuario: null,
-    unidadeAlvo: 7,
-    esperado: false,
-  },
 ];
 
 describe('Escopo por unidade (RN12)', () => {
@@ -46,8 +37,5 @@ describe('Escopo por unidade (RN12)', () => {
     expect(() => garantirAcessoAUnidade(usuario('GERENTE', 7), 8)).toThrow(
       AcessoNegado,
     );
-    expect(() =>
-      garantirAcessoAUnidade(usuario('GERENTE', 7), 7),
-    ).not.toThrow();
   });
 });

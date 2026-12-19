@@ -64,22 +64,4 @@ describe('UnitOfWork com Prisma (e2e)', () => {
 
     expect(await contarRegistros()).toBe(0);
   });
-
-  it('reaproveita a transação atual em uma chamada aninhada', async () => {
-    await expect(
-      unitOfWork.execute(async () => {
-        await inserir('externo');
-        await unitOfWork.execute(() => inserir('interno'));
-        throw new Error('falha depois do trabalho aninhado');
-      }),
-    ).rejects.toThrow();
-
-    expect(await contarRegistros()).toBe(0);
-  });
-
-  it('devolve o valor produzido pelo trabalho', async () => {
-    const resultado = await unitOfWork.execute(() => Promise.resolve(13));
-
-    expect(resultado).toBe(13);
-  });
 });

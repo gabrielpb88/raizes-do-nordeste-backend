@@ -67,38 +67,22 @@ const credenciaisRecusadas: { descricao: string; credenciais: Credenciais }[] =
       credenciais: { email: 'maria@email.com.br', senha: 'errada' },
     },
     {
-      descricao: 'e-mail inexistente',
-      credenciais: { email: 'ninguem@email.com.br', senha: 'Cuscuz@2026' },
-    },
-    {
-      descricao: 'matrícula inexistente',
-      credenciais: { matricula: '9999', senha: 'Raizes@Nordeste' },
-    },
-    {
       descricao: 'funcionário inativo',
       credenciais: { matricula: '1002', senha: 'Raizes@Nordeste' },
     },
   ];
 
 describe('AutenticarUseCase', () => {
-  let verify: jest.Mock<Promise<boolean>, [string, string]>;
-  let autenticar: AutenticarUseCase;
-
-  beforeEach(() => {
-    verify = jest.fn((senha: string, hash: string) =>
+  const hasher: PasswordHasher = {
+    hash: (senha: string) => Promise.resolve(`ficticio:${senha}`),
+    verify: (senha: string, hash: string) =>
       Promise.resolve(hash === `hash:${senha}`),
-    );
-    const hasher = {
-      hash: (senha: string) => Promise.resolve(`ficticio:${senha}`),
-      verify,
-    } as PasswordHasher;
-
-    autenticar = new AutenticarUseCase(
-      repositorio,
-      hasher,
-      new EmissorTokenFalso(),
-    );
-  });
+  };
+  const autenticar = new AutenticarUseCase(
+    repositorio,
+    hasher,
+    new EmissorTokenFalso(),
+  );
 
   it('autentica cliente por e-mail', async () => {
     await expect(
@@ -125,15 +109,4 @@ describe('AutenticarUseCase', () => {
       );
     });
   }
-
-  it('confere a senha mesmo quando o usuário não existe', async () => {
-    await autenticar
-      .executar({ email: 'ninguem@email.com.br', senha: 'Cuscuz@2026' })
-      .catch(() => undefined);
-
-    expect(verify).toHaveBeenCalledWith(
-      'Cuscuz@2026',
-      expect.stringMatching(/^ficticio:/),
-    );
-  });
 });

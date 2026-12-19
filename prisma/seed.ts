@@ -13,6 +13,26 @@ interface UsuarioSeed {
   unidade?: string;
 }
 
+interface CategoriaSeed {
+  nome: string;
+  ativo: boolean;
+}
+
+interface ProdutoSeed {
+  categoria: string;
+  nome: string;
+  descricao: string;
+  preco: string;
+  ativo?: boolean;
+}
+
+interface CardapioSeed {
+  unidade: string;
+  produtos: string[];
+  inativos?: string[];
+  esgotados?: string[];
+}
+
 interface EtapaSeed {
   nome: string;
   executar: (prisma: PrismaClient) => Promise<void>;
@@ -47,6 +67,7 @@ const unidades: Prisma.UnidadeCreateInput[] = [
 
 const BOA_VIAGEM = 'Raízes do Nordeste - Boa Viagem';
 const ALDEOTA = 'Raízes do Nordeste - Aldeota';
+const PELOURINHO = 'Raízes do Nordeste - Pelourinho';
 
 const usuarios: UsuarioSeed[] = [
   {
@@ -82,6 +103,136 @@ const usuarios: UsuarioSeed[] = [
     perfil: 'GERENTE',
     matricula: '2001',
     unidade: ALDEOTA,
+  },
+];
+
+const categorias: CategoriaSeed[] = [
+  { nome: 'Cuscuz', ativo: true },
+  { nome: 'Tapiocas', ativo: true },
+  { nome: 'Pratos regionais', ativo: true },
+  { nome: 'Bebidas', ativo: true },
+  { nome: 'Doces', ativo: true },
+  { nome: 'Juninos', ativo: false },
+];
+
+const produtos: ProdutoSeed[] = [
+  {
+    categoria: 'Cuscuz',
+    nome: 'Cuscuz com queijo coalho',
+    descricao:
+      'Cuscuz de milho com queijo coalho na chapa e manteiga da terra.',
+    preco: '14.90',
+  },
+  {
+    categoria: 'Cuscuz',
+    nome: 'Cuscuz com ovo',
+    descricao: 'Cuscuz de milho com ovo frito e manteiga da terra.',
+    preco: '12.90',
+  },
+  {
+    categoria: 'Tapiocas',
+    nome: 'Tapioca de carne de sol com queijo coalho',
+    descricao: 'Tapioca recheada com carne de sol desfiada e queijo coalho.',
+    preco: '21.90',
+  },
+  {
+    categoria: 'Tapiocas',
+    nome: 'Tapioca de queijo coalho',
+    descricao: 'Tapioca recheada com queijo coalho e manteiga da terra.',
+    preco: '11.90',
+  },
+  {
+    categoria: 'Pratos regionais',
+    nome: 'Baião de dois',
+    descricao:
+      'Arroz, feijão-verde, queijo coalho e carne de sol, servido com manteiga da terra.',
+    preco: '32.90',
+  },
+  {
+    categoria: 'Pratos regionais',
+    nome: 'Carne de sol com macaxeira',
+    descricao: 'Carne de sol na manteiga da terra com macaxeira cozida.',
+    preco: '38.90',
+  },
+  {
+    categoria: 'Pratos regionais',
+    nome: 'Arroz Maria Isabel',
+    descricao: 'Arroz com carne de sol picada, receita típica do Piauí.',
+    preco: '29.90',
+    ativo: false,
+  },
+  {
+    categoria: 'Pratos regionais',
+    nome: 'Acarajé',
+    descricao:
+      'Bolinho de feijão-fradinho frito no azeite de dendê, com vatapá, caruru e camarão seco.',
+    preco: '18.90',
+  },
+  {
+    categoria: 'Bebidas',
+    nome: 'Café coado',
+    descricao: 'Café coado na hora.',
+    preco: '5.90',
+  },
+  {
+    categoria: 'Bebidas',
+    nome: 'Caldo de cana',
+    descricao: 'Caldo de cana moído na hora, 400 ml.',
+    preco: '8.90',
+  },
+  {
+    categoria: 'Doces',
+    nome: 'Bolo de rolo',
+    descricao:
+      'Fatia de bolo de rolo pernambucano, de massa fina enrolada com goiabada.',
+    preco: '9.90',
+  },
+  {
+    categoria: 'Doces',
+    nome: 'Cocada',
+    descricao: 'Cocada de coco queimado.',
+    preco: '6.90',
+  },
+  {
+    categoria: 'Juninos',
+    nome: 'Pamonha',
+    descricao: 'Pamonha de milho verde cozida na palha.',
+    preco: '9.90',
+  },
+  {
+    categoria: 'Juninos',
+    nome: 'Pé de moleque',
+    descricao: 'Doce de rapadura com castanha de caju.',
+    preco: '7.90',
+  },
+];
+
+const SALDO_INICIAL = 30;
+const todosOsProdutos = produtos.map((produto) => produto.nome);
+
+const cardapios: CardapioSeed[] = [
+  {
+    unidade: BOA_VIAGEM,
+    produtos: todosOsProdutos.filter((nome) => nome !== 'Acarajé'),
+    esgotados: ['Cocada'],
+  },
+  {
+    unidade: ALDEOTA,
+    produtos: todosOsProdutos.filter(
+      (nome) => !['Acarajé', 'Bolo de rolo'].includes(nome),
+    ),
+    inativos: ['Carne de sol com macaxeira'],
+  },
+  {
+    unidade: PELOURINHO,
+    produtos: [
+      'Acarajé',
+      'Cuscuz com queijo coalho',
+      'Tapioca de carne de sol com queijo coalho',
+      'Café coado',
+      'Caldo de cana',
+      'Cocada',
+    ],
   },
 ];
 
@@ -130,6 +281,71 @@ const etapas: EtapaSeed[] = [
           create: dados,
           update: dados,
         });
+      }
+    },
+  },
+  {
+    nome: 'categorias e produtos',
+    executar: async (prisma) => {
+      for (const categoria of categorias) {
+        await prisma.categoria.upsert({
+          where: { nome: categoria.nome },
+          create: categoria,
+          update: {},
+        });
+      }
+
+      for (const produto of produtos) {
+        const existente = await prisma.produto.findFirst({
+          where: { nome: produto.nome },
+        });
+
+        if (!existente) {
+          const categoria = await prisma.categoria.findUniqueOrThrow({
+            where: { nome: produto.categoria },
+          });
+          await prisma.produto.create({
+            data: {
+              categoriaId: categoria.id,
+              nome: produto.nome,
+              descricao: produto.descricao,
+              preco: produto.preco,
+              ativo: produto.ativo ?? true,
+            },
+          });
+        }
+      }
+    },
+  },
+  {
+    nome: 'cardápio das unidades',
+    executar: async (prisma) => {
+      for (const cardapio of cardapios) {
+        const unidade = await prisma.unidade.findFirstOrThrow({
+          where: { nome: cardapio.unidade },
+        });
+
+        for (const nome of cardapio.produtos) {
+          const produto = await prisma.produto.findFirstOrThrow({
+            where: { nome },
+          });
+
+          await prisma.produtoUnidade.upsert({
+            where: {
+              unidadeId_produtoId: {
+                unidadeId: unidade.id,
+                produtoId: produto.id,
+              },
+            },
+            create: {
+              unidadeId: unidade.id,
+              produtoId: produto.id,
+              ativo: !cardapio.inativos?.includes(nome),
+              saldo: cardapio.esgotados?.includes(nome) ? 0 : SALDO_INICIAL,
+            },
+            update: {},
+          });
+        }
       }
     },
   },

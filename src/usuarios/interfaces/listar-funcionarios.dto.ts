@@ -1,9 +1,9 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
-import { IsBoolean, IsIn, IsInt, IsOptional, Max, Min } from 'class-validator';
+import { IsBoolean, IsIn, IsOptional } from 'class-validator';
 import type { PerfilFuncionario } from '../../shared/domain/perfil';
 import { PERFIS_FUNCIONARIO } from '../../shared/domain/perfil';
 import { ConsultaPaginadaDto } from '../../shared/interfaces/paginacao/consulta-paginada.dto';
+import { IdOpcional } from '../../shared/interfaces/validacao/id.decorator';
 import { ToBoolean } from '../../shared/interfaces/validacao/transforms';
 
 export class ListarFuncionariosDto extends ConsultaPaginadaDto {
@@ -18,11 +18,7 @@ export class ListarFuncionariosDto extends ConsultaPaginadaDto {
     example: 1,
     description: 'Para GERENTE, só a própria unidade',
   })
-  @IsOptional()
-  @Type(() => Number)
-  @Max(2147483647, { message: 'unidadeId deve ser um número inteiro positivo' })
-  @Min(1, { message: 'unidadeId deve ser um número inteiro positivo' })
-  @IsInt({ message: 'unidadeId deve ser um número inteiro positivo' })
+  @IdOpcional('unidadeId')
   unidadeId?: number;
 
   @ApiPropertyOptional({ type: Boolean })

@@ -16,15 +16,16 @@ enum SituacaoUnidade {
 }
 
 model Unidade {
-  id                   Int             @id @default(autoincrement())
-  nome                 String          @db.VarChar(100)
-  endereco             String          @db.VarChar(200)
-  cidade               String          @db.VarChar(100)
-  uf                   String          @db.Char(2)
-  horarioFuncionamento String          @map("horario_funcionamento")
-  situacao             SituacaoUnidade @default(FECHADA)
-  criadoEm             DateTime        @default(now()) @map("criado_em") @db.Timestamptz(3)
+  id                   Int              @id @default(autoincrement())
+  nome                 String           @db.VarChar(100)
+  endereco             String           @db.VarChar(200)
+  cidade               String           @db.VarChar(100)
+  uf                   String           @db.Char(2)
+  horarioFuncionamento String           @map("horario_funcionamento")
+  situacao             SituacaoUnidade  @default(FECHADA)
+  criadoEm             DateTime         @default(now()) @map("criado_em") @db.Timestamptz(3)
   usuarios             Usuario[]
+  produtos             ProdutoUnidade[]
 
   @@index([situacao])
   @@map("unidade")
@@ -54,4 +55,42 @@ model Usuario {
 
   @@index([unidadeId, perfil])
   @@map("usuario")
+}
+
+model Categoria {
+  id       Int       @id @default(autoincrement())
+  nome     String    @unique @db.VarChar(60)
+  ativo    Boolean   @default(true)
+  produtos Produto[]
+
+  @@map("categoria")
+}
+
+model Produto {
+  id          Int              @id @default(autoincrement())
+  categoriaId Int              @map("categoria_id")
+  nome        String           @db.VarChar(100)
+  descricao   String
+  preco       Decimal          @db.Decimal(10, 2)
+  ativo       Boolean          @default(true)
+  criadoEm    DateTime         @default(now()) @map("criado_em") @db.Timestamptz(3)
+  categoria   Categoria        @relation(fields: [categoriaId], references: [id], onDelete: Restrict)
+  unidades    ProdutoUnidade[]
+
+  @@index([categoriaId])
+  @@map("produto")
+}
+
+model ProdutoUnidade {
+  unidadeId    Int      @map("unidade_id")
+  produtoId    Int      @map("produto_id")
+  ativo        Boolean  @default(false)
+  saldo        Int      @default(0)
+  atualizadoEm DateTime @default(now()) @updatedAt @map("atualizado_em") @db.Timestamptz(3)
+  unidade      Unidade  @relation(fields: [unidadeId], references: [id], onDelete: Restrict)
+  produto      Produto  @relation(fields: [produtoId], references: [id], onDelete: Restrict)
+
+  @@id([unidadeId, produtoId])
+  @@index([produtoId])
+  @@map("produto_unidade")
 }

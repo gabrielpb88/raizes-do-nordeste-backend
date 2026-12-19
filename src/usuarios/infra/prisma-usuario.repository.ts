@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { calcularDeslocamento, Paginacao } from '../../shared/app/paginacao';
 import { Prisma } from '../../shared/infra/prisma/gerado/client';
 import { PrismaService } from '../../shared/infra/prisma/prisma.service';
+import { violouUnicidade } from '../../shared/infra/prisma/violou-unicidade';
 import { EmailJaCadastrado } from '../domain/email-ja-cadastrado.error';
 import { MatriculaJaCadastrada } from '../domain/matricula-ja-cadastrada.error';
 import { normalizarEmail, Usuario } from '../domain/usuario';
@@ -11,14 +12,6 @@ import {
   UsuarioRepository,
 } from '../domain/usuario.repository';
 import { toDomain, toPersistence } from './usuario.mapper';
-
-function violouUnicidade(erro: unknown, campo: 'email' | 'matricula'): boolean {
-  return (
-    erro instanceof Prisma.PrismaClientKnownRequestError &&
-    erro.code === 'P2002' &&
-    JSON.stringify(erro.meta ?? {}).includes(campo)
-  );
-}
 
 @Injectable()
 export class PrismaUsuarioRepository extends UsuarioRepository {

@@ -6,6 +6,8 @@ import request from 'supertest';
 import { App } from 'supertest/types';
 import { AppModule } from '../../src/app.module';
 import { TokenDto } from '../../src/auth/interfaces/token.dto';
+import { CategoriaDto } from '../../src/produtos/interfaces/categoria.dto';
+import { ProdutoDto } from '../../src/produtos/interfaces/produto.dto';
 import { PerfilFuncionario } from '../../src/shared/domain/perfil';
 import { PrismaService } from '../../src/shared/infra/prisma/prisma.service';
 import { configurarSwagger } from '../../src/shared/interfaces/swagger';
@@ -21,6 +23,8 @@ export interface UsuarioDeTeste extends UsuarioDto {
 export class Cenario {
   private readonly usuariosCriados: number[] = [];
   private readonly unidadesCriadas: number[] = [];
+  private readonly categoriasCriadas: number[] = [];
+  private readonly produtosCriados: number[] = [];
 
   private constructor(
     readonly app: INestApplication<App>,
@@ -51,6 +55,14 @@ export class Cenario {
 
   registrarUnidade(id: number): void {
     this.unidadesCriadas.push(id);
+  }
+
+  registrarCategoria(id: number): void {
+    this.categoriasCriadas.push(id);
+  }
+
+  registrarProduto(id: number): void {
+    this.produtosCriados.push(id);
   }
 
   async entrar(credenciais: Record<string, string>): Promise<string> {
@@ -154,7 +166,58 @@ export class Cenario {
     };
   }
 
+  async criarCategoria(
+    tokenAdmin: string,
+    nome = `Categoria ${randomUUID()}`,
+  ): Promise<CategoriaDto> {
+    const resposta = await this.http()
+      .post('/categorias')
+      .auth(tokenAdmin, { type: 'bearer' })
+      .send({ nome })
+      .expect(201);
+    const categoria = resposta.body as CategoriaDto;
+    this.registrarCategoria(categoria.id);
+
+    return categoria;
+  }
+
+  async criarProduto(
+    tokenAdmin: string,
+    categoriaId: number,
+    dados: Record<string, unknown> = {},
+  ): Promise<ProdutoDto> {
+    const resposta = await this.http()
+      .post('/produtos')
+      .auth(tokenAdmin, { type: 'bearer' })
+      .send({
+        categoriaId,
+        nome: 'Produto de Teste',
+        descricao: 'Produto criado pelos testes.',
+        preco: 10,
+        ...dados,
+      })
+      .expect(201);
+    const produto = resposta.body as ProdutoDto;
+    this.registrarProduto(produto.id);
+
+    return produto;
+  }
+
   async encerrar(): Promise<void> {
+    await this.prisma.client.produtoUnidade.deleteMany({
+      where: {
+        OR: [
+          { produtoId: { in: this.produtosCriados } },
+          { unidadeId: { in: this.unidadesCriadas } },
+        ],
+      },
+    });
+    await this.prisma.client.produto.deleteMany({
+      where: { id: { in: this.produtosCriados } },
+    });
+    await this.prisma.client.categoria.deleteMany({
+      where: { id: { in: this.categoriasCriadas } },
+    });
     await this.prisma.client.usuario.deleteMany({
       where: { id: { in: this.usuariosCriados } },
     });

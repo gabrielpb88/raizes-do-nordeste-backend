@@ -27,7 +27,7 @@ import { ParseIdPipe } from '../../shared/interfaces/validacao/parse-id.pipe';
 import { AlterarAtivoFuncionarioUseCase } from '../app/alterar-ativo-funcionario.use-case';
 import { CadastrarFuncionarioUseCase } from '../app/cadastrar-funcionario.use-case';
 import { ListarFuncionariosUseCase } from '../app/listar-funcionarios.use-case';
-import { AlterarAtivoDto } from './alterar-ativo.dto';
+import { AlterarAtivoDto } from '../../shared/interfaces/alterar-ativo.dto';
 import { CadastrarFuncionarioDto } from './cadastrar-funcionario.dto';
 import { ListarFuncionariosDto } from './listar-funcionarios.dto';
 import { FuncionariosPaginadosDto, UsuarioDto } from './usuario.dto';

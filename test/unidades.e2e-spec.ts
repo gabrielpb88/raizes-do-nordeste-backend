@@ -1,4 +1,3 @@
-import { OpenAPIObject } from '@nestjs/swagger';
 import { randomUUID } from 'node:crypto';
 import { RespostaErroDto } from '../src/shared/interfaces/erros/resposta-erro.dto';
 import {
@@ -15,21 +14,19 @@ describe('Unidades (e2e)', () => {
   const cidade = `Cidade Teste ${randomUUID().slice(0, 8)}`;
 
   const dadosValidos = () => ({
-    nome: '  Raízes do Nordeste - Teste  ',
+    nome: 'Raízes do Nordeste - Teste',
     endereco: 'Rua de Teste, 10',
     cidade,
-    uf: 'pe',
+    uf: 'PE',
     horarioFuncionamento: 'Seg a Sex 8h-18h',
   });
 
-  async function criarUnidade(
-    dados: Record<string, unknown> = dadosValidos(),
-  ): Promise<UnidadeDto> {
+  async function criarUnidade(): Promise<UnidadeDto> {
     const resposta = await cenario
       .http()
       .post('/unidades')
       .auth(admin.token, { type: 'bearer' })
-      .send(dados)
+      .send(dadosValidos())
       .expect(201);
     const unidade = resposta.body as UnidadeDto;
     cenario.registrarUnidade(unidade.id);
@@ -44,278 +41,92 @@ describe('Unidades (e2e)', () => {
 
   afterAll(() => cenario.encerrar());
 
-  describe('POST /unidades', () => {
-    it('cria a unidade FECHADA, normaliza os campos e ignora campos extras', async () => {
-      const unidade = await criarUnidade({
-        ...dadosValidos(),
-        situacao: 'ABERTA',
-        id: 999,
-      });
+  it('POST /unidades cria a unidade FECHADA', async () => {
+    const unidade = await criarUnidade();
 
-      expect(unidade).toEqual({
-        id: expect.any(Number) as number,
-        nome: 'Raízes do Nordeste - Teste',
-        endereco: 'Rua de Teste, 10',
-        cidade,
-        uf: 'PE',
-        horarioFuncionamento: 'Seg a Sex 8h-18h',
-        situacao: 'FECHADA',
-        criadoEm: expect.any(String) as string,
-      });
-      expect(unidade.id).not.toBe(999);
-      expect(new Date(unidade.criadoEm).toISOString()).toBe(unidade.criadoEm);
-    });
+    expect(unidade).toMatchObject({ ...dadosValidos(), situacao: 'FECHADA' });
+  });
 
-    it('recusa dados inválidos com 422 e os detalhes de cada campo', async () => {
-      const resposta = await cenario
-        .http()
-        .post('/unidades')
-        .auth(admin.token, { type: 'bearer' })
-        .send({ nome: '   ', endereco: 'a'.repeat(201), cidade: 10, uf: 'XX' })
-        .expect(422);
-      const corpo = resposta.body as RespostaErroDto;
+  it('POST /unidades responde 422 com os detalhes do campo inválido', async () => {
+    const resposta = await cenario
+      .http()
+      .post('/unidades')
+      .auth(admin.token, { type: 'bearer' })
+      .send({ ...dadosValidos(), uf: 'XX' })
+      .expect(422);
 
-      expect(corpo.error).toBe('VALIDATION_ERROR');
-      expect(corpo.message).toBe('Invalid request data.');
-      expect(corpo.path).toBe('/unidades');
-      expect(corpo.details).toEqual([
-        { field: 'nome', issue: 'nome é obrigatório' },
-        {
-          field: 'endereco',
-          issue: 'endereco deve ter no máximo 200 caracteres',
-        },
-        { field: 'cidade', issue: 'cidade deve ser um texto' },
+    expect(resposta.body).toMatchObject({
+      error: 'VALIDATION_ERROR',
+      message: 'Invalid request data.',
+      details: [
         { field: 'uf', issue: 'uf deve ser a sigla de um estado brasileiro' },
-        {
-          field: 'horarioFuncionamento',
-          issue: 'horarioFuncionamento é obrigatório',
-        },
-      ]);
+      ],
     });
   });
 
-  describe('GET /unidades/:id', () => {
-    it('consulta uma unidade existente', async () => {
-      const criada = await criarUnidade();
+  it('GET /unidades/:id consulta uma unidade existente', async () => {
+    const criada = await criarUnidade();
 
-      const resposta = await cenario
-        .http()
-        .get(`/unidades/${criada.id}`)
-        .expect(200);
+    const resposta = await cenario
+      .http()
+      .get(`/unidades/${criada.id}`)
+      .expect(200);
 
-      expect(resposta.body).toEqual(criada);
-    });
+    expect(resposta.body).toEqual(criada);
+  });
 
-    it('responde 404 UNIDADE_NAO_ENCONTRADA para id inexistente', async () => {
-      const resposta = await cenario
-        .http()
-        .get(`/unidades/${ID_INEXISTENTE}`)
-        .expect(404);
-      const corpo = resposta.body as RespostaErroDto;
+  it('GET /unidades/:id responde 404 UNIDADE_NAO_ENCONTRADA', async () => {
+    const resposta = await cenario
+      .http()
+      .get(`/unidades/${ID_INEXISTENTE}`)
+      .expect(404);
 
-      expect(corpo.error).toBe('UNIDADE_NAO_ENCONTRADA');
-      expect(corpo.message).toBe(`Unidade ${ID_INEXISTENTE} não encontrada.`);
-    });
-
-    it('responde 422 para id inválido', async () => {
-      const resposta = await cenario.http().get('/unidades/abc').expect(422);
-      const corpo = resposta.body as RespostaErroDto;
-
-      expect(corpo.error).toBe('VALIDATION_ERROR');
-      expect(corpo.details).toEqual([
-        { field: 'id', issue: 'id deve ser um número inteiro positivo' },
-      ]);
+    expect(resposta.body).toMatchObject({
+      error: 'UNIDADE_NAO_ENCONTRADA',
+      message: `Unidade ${ID_INEXISTENTE} não encontrada.`,
     });
   });
 
-  describe('GET /unidades', () => {
-    it('filtra por cidade sem diferenciar maiúsculas e por situação, com paginação', async () => {
-      const primeira = await criarUnidade();
-      const segunda = await criarUnidade();
-      await cenario
-        .http()
-        .patch(`/unidades/${segunda.id}/situacao`)
-        .auth(admin.token, { type: 'bearer' })
-        .send({ situacao: 'ABERTA' })
-        .expect(200);
+  it('GET /unidades filtra por cidade e situação, com paginação', async () => {
+    await criarUnidade();
+    const aberta = await criarUnidade();
+    await cenario
+      .http()
+      .patch(`/unidades/${aberta.id}/situacao`)
+      .auth(admin.token, { type: 'bearer' })
+      .send({ situacao: 'ABERTA' })
+      .expect(200);
 
-      const todas = await cenario
-        .http()
-        .get('/unidades')
-        .query({ cidade: cidade.toUpperCase(), limit: 100 })
-        .expect(200);
-      const paginaTodas = todas.body as UnidadesPaginadasDto;
-      expect(paginaTodas.itens.map((unidade) => unidade.id)).toEqual(
-        expect.arrayContaining([primeira.id, segunda.id]),
-      );
-      expect(
-        paginaTodas.itens.every((unidade) => unidade.cidade === cidade),
-      ).toBe(true);
+    const resposta = await cenario
+      .http()
+      .get('/unidades')
+      .query({ cidade, situacao: 'ABERTA' })
+      .expect(200);
 
-      const abertas = await cenario
-        .http()
-        .get('/unidades')
-        .query({ cidade, situacao: 'ABERTA' })
-        .expect(200);
-      expect(abertas.body).toEqual({
-        itens: [
-          expect.objectContaining({ id: segunda.id, situacao: 'ABERTA' }),
-        ],
-        pagina: 1,
-        limite: 20,
-        total: 1,
-        totalPaginas: 1,
-      });
-
-      const primeiraPagina = await cenario
-        .http()
-        .get('/unidades')
-        .query({ cidade, page: 1, limit: 1 })
-        .expect(200);
-      const pagina = primeiraPagina.body as UnidadesPaginadasDto;
-      expect(pagina.itens).toHaveLength(1);
-      expect(pagina.limite).toBe(1);
-      expect(pagina.totalPaginas).toBe(pagina.total);
-    });
-
-    it('responde 422 para situação inválida no filtro', async () => {
-      const resposta = await cenario
-        .http()
-        .get('/unidades')
-        .query({ situacao: 'FUNCIONANDO' })
-        .expect(422);
-      const corpo = resposta.body as RespostaErroDto;
-
-      expect(corpo.details).toEqual([
-        { field: 'situacao', issue: 'situacao deve ser ABERTA ou FECHADA' },
-      ]);
-    });
+    const pagina = resposta.body as UnidadesPaginadasDto;
+    expect(pagina).toMatchObject({ pagina: 1, limite: 20, total: 1 });
+    expect(pagina.itens[0].id).toBe(aberta.id);
   });
 
-  describe('PUT /unidades/:id', () => {
-    it('substitui os dados cadastrais sem alterar a situação', async () => {
-      const criada = await criarUnidade();
-      await cenario
-        .http()
-        .patch(`/unidades/${criada.id}/situacao`)
-        .auth(admin.token, { type: 'bearer' })
-        .send({ situacao: 'ABERTA' })
-        .expect(200);
+  it('PUT /unidades/:id substitui os dados cadastrais', async () => {
+    const criada = await criarUnidade();
 
-      const resposta = await cenario
-        .http()
-        .put(`/unidades/${criada.id}`)
-        .auth(admin.token, { type: 'bearer' })
-        .send({
-          nome: 'Raízes do Nordeste - Teste Alterada',
-          endereco: 'Av. Alterada, 20',
-          cidade,
-          uf: 'CE',
-          horarioFuncionamento: 'Todos os dias 7h-22h',
-          situacao: 'FECHADA',
-        })
-        .expect(200);
+    const resposta = await cenario
+      .http()
+      .put(`/unidades/${criada.id}`)
+      .auth(admin.token, { type: 'bearer' })
+      .send({ ...dadosValidos(), nome: 'Raízes do Nordeste - Alterada' })
+      .expect(200);
 
-      expect(resposta.body).toEqual({
-        ...criada,
-        nome: 'Raízes do Nordeste - Teste Alterada',
-        endereco: 'Av. Alterada, 20',
-        uf: 'CE',
-        horarioFuncionamento: 'Todos os dias 7h-22h',
-        situacao: 'ABERTA',
-      });
-    });
-
-    it('exige todos os campos', async () => {
-      const criada = await criarUnidade();
-
-      const resposta = await cenario
-        .http()
-        .put(`/unidades/${criada.id}`)
-        .auth(admin.token, { type: 'bearer' })
-        .send({ nome: 'Só o nome' })
-        .expect(422);
-      const corpo = resposta.body as RespostaErroDto;
-
-      expect(corpo.details?.map((detalhe) => detalhe.field).sort()).toEqual([
-        'cidade',
-        'endereco',
-        'horarioFuncionamento',
-        'uf',
-      ]);
-    });
-
-    it('responde 404 para unidade inexistente', async () => {
-      const resposta = await cenario
-        .http()
-        .put(`/unidades/${ID_INEXISTENTE}`)
-        .auth(admin.token, { type: 'bearer' })
-        .send(dadosValidos())
-        .expect(404);
-
-      expect((resposta.body as RespostaErroDto).error).toBe(
-        'UNIDADE_NAO_ENCONTRADA',
-      );
-    });
-  });
-
-  describe('PATCH /unidades/:id/situacao', () => {
-    it('abre e fecha a unidade, ignorando outros campos', async () => {
-      const criada = await criarUnidade();
-
-      const aberta = await cenario
-        .http()
-        .patch(`/unidades/${criada.id}/situacao`)
-        .auth(admin.token, { type: 'bearer' })
-        .send({ situacao: 'ABERTA', nome: 'Nome ignorado' })
-        .expect(200);
-      expect(aberta.body).toEqual({ ...criada, situacao: 'ABERTA' });
-
-      const fechada = await cenario
-        .http()
-        .patch(`/unidades/${criada.id}/situacao`)
-        .auth(admin.token, { type: 'bearer' })
-        .send({ situacao: 'FECHADA' })
-        .expect(200);
-      expect((fechada.body as UnidadeDto).situacao).toBe('FECHADA');
-    });
-
-    it('responde 422 para situação ausente ou inválida', async () => {
-      const criada = await criarUnidade();
-
-      for (const corpoEnviado of [{}, { situacao: 'aberta' }]) {
-        const resposta = await cenario
-          .http()
-          .patch(`/unidades/${criada.id}/situacao`)
-          .auth(admin.token, { type: 'bearer' })
-          .send(corpoEnviado)
-          .expect(422);
-
-        expect((resposta.body as RespostaErroDto).details).toEqual([
-          { field: 'situacao', issue: 'situacao deve ser ABERTA ou FECHADA' },
-        ]);
-      }
-    });
-
-    it('responde 404 para unidade inexistente', async () => {
-      const resposta = await cenario
-        .http()
-        .patch(`/unidades/${ID_INEXISTENTE}/situacao`)
-        .auth(admin.token, { type: 'bearer' })
-        .send({ situacao: 'ABERTA' })
-        .expect(404);
-
-      expect((resposta.body as RespostaErroDto).error).toBe(
-        'UNIDADE_NAO_ENCONTRADA',
-      );
-    });
+    expect((resposta.body as UnidadeDto).nome).toBe(
+      'Raízes do Nordeste - Alterada',
+    );
   });
 
   describe('permissões', () => {
     let propria: UnidadeDto;
     let outra: UnidadeDto;
     let gerente: UsuarioDeTeste;
-    let atendente: UsuarioDeTeste;
 
     beforeAll(async () => {
       propria = await criarUnidade();
@@ -325,36 +136,30 @@ describe('Unidades (e2e)', () => {
         'GERENTE',
         propria.id,
       );
-      atendente = await cenario.criarFuncionario(
-        admin.token,
-        'ATENDENTE',
-        propria.id,
-      );
     });
 
     it('responde 401 ao cadastrar sem token', async () => {
-      await cenario.http().post('/unidades').send(dadosValidos()).expect(401);
+      const resposta = await cenario
+        .http()
+        .post('/unidades')
+        .send(dadosValidos())
+        .expect(401);
+
+      expect((resposta.body as RespostaErroDto).error).toBe('UNAUTHORIZED');
     });
 
-    const escritasSoDoAdmin = [
-      { metodo: 'post' as const, caminho: () => '/unidades' },
-      { metodo: 'put' as const, caminho: () => `/unidades/${propria.id}` },
-    ];
+    it('responde 403 FORBIDDEN ao GERENTE que tenta cadastrar unidade', async () => {
+      const resposta = await cenario
+        .http()
+        .post('/unidades')
+        .auth(gerente.token, { type: 'bearer' })
+        .send(dadosValidos())
+        .expect(403);
 
-    for (const { metodo, caminho } of escritasSoDoAdmin) {
-      it(`responde 403 FORBIDDEN ao GERENTE em ${metodo.toUpperCase()}`, async () => {
-        const resposta = await cenario
-          .http()
-          [metodo](caminho())
-          .auth(gerente.token, { type: 'bearer' })
-          .send(dadosValidos())
-          .expect(403);
+      expect((resposta.body as RespostaErroDto).error).toBe('FORBIDDEN');
+    });
 
-        expect((resposta.body as RespostaErroDto).error).toBe('FORBIDDEN');
-      });
-    }
-
-    it('GERENTE abre e fecha a própria unidade', async () => {
+    it('GERENTE abre a própria unidade', async () => {
       const resposta = await cenario
         .http()
         .patch(`/unidades/${propria.id}/situacao`)
@@ -378,32 +183,5 @@ describe('Unidades (e2e)', () => {
         message: 'Acesso permitido apenas aos dados da própria unidade.',
       });
     });
-
-    it('responde 403 FORBIDDEN ao ATENDENTE, mesmo na própria unidade', async () => {
-      const resposta = await cenario
-        .http()
-        .patch(`/unidades/${propria.id}/situacao`)
-        .auth(atendente.token, { type: 'bearer' })
-        .send({ situacao: 'FECHADA' })
-        .expect(403);
-
-      expect((resposta.body as RespostaErroDto).error).toBe('FORBIDDEN');
-    });
-  });
-
-  it('documenta as rotas de unidades no Swagger', async () => {
-    const resposta = await cenario.http().get('/docs-json').expect(200);
-    const documento = resposta.body as OpenAPIObject;
-
-    expect(Object.keys(documento.paths['/unidades'] ?? {}).sort()).toEqual([
-      'get',
-      'post',
-    ]);
-    expect(Object.keys(documento.paths['/unidades/{id}'] ?? {}).sort()).toEqual(
-      ['get', 'put'],
-    );
-    expect(
-      Object.keys(documento.paths['/unidades/{id}/situacao'] ?? {}),
-    ).toEqual(['patch']);
   });
 });

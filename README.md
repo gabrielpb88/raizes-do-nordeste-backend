@@ -1,6 +1,6 @@
 # Raízes do Nordeste: back-end
 
-API do sistema de gerenciamento multicanal da rede de lanchonetes Raízes do Nordeste, feita em NestJS com PostgreSQL como entrega final do trabalho da disciplina Projeto Muldisciplinar - Trilha Backend.
+API do sistema de gerenciamento multicanal da rede de lanchonetes Raízes do Nordeste, feita em NestJS com PostgreSQL como entrega final do trabalho da disciplina Projeto Multidisciplinar - Trilha Backend.
 
 ## Requisitos
 
@@ -67,6 +67,16 @@ O seed cria três unidades fictícias e um usuário de demonstração por perfil
 | COZINHA   | matrícula `1003`                  | Boa Viagem (Recife) |
 | GERENTE   | matrícula `2001`                  | Aldeota (Fortaleza) |
 
+O seed também cria o catálogo da rede, com comidas típicas do Nordeste: 6 categorias (Cuscuz, Tapiocas, Pratos regionais, Bebidas, Doces e Juninos) e 14 produtos, com preço único na rede. Cada unidade tem o seu cardápio, com saldo inicial de 30 unidades por item, e alguns dados mostram as regras do cardápio (RN03):
+
+- a categoria **Juninos** está inativa (fora de época), então os produtos dela não aparecem em nenhum cardápio;
+- o **Arroz Maria Isabel** está inativo na rede;
+- **Boa Viagem** oferece todos os itens, menos o acarajé, e a **Cocada** está esgotada (aparece com `disponivel: false`);
+- **Aldeota** não vende acarajé nem bolo de rolo, e a **Carne de sol com macaxeira** está desativada na unidade;
+- **Pelourinho** opera em formato reduzido, com seis itens, entre eles o acarajé.
+
+O cardápio de cada unidade é público: `GET /unidades/{unidadeId}/cardapio`.
+
 ## Autenticação
 
 Faça login em `POST /auth/login`: clientes e ADMIN com `{ "email", "senha" }`, funcionários com `{ "matricula", "senha" }`. A resposta traz o `token`, que vai nas rotas protegidas no cabeçalho `Authorization: Bearer <token>` (no Swagger, pelo botão **Authorize**). O token expira conforme `JWT_EXPIRES_IN`.
@@ -80,12 +90,21 @@ npm test           # testes unitários
 npm run test:e2e   # testes e2e (precisam do banco no ar: docker compose up -d banco)
 ```
 
+Os testes e2e não dependem do seed: cada arquivo cria pela API os dados de que precisa e os apaga ao terminar.
+
 ### Coleção Postman
 
-A coleção `docs/postman/raizes-do-nordeste.postman_collection.json` tem as requisições e os testes de cada recurso. Importe o arquivo no Postman e ajuste a variável `baseUrl` da coleção (padrão `http://localhost:3000`). Rode a coleção inteira, na ordem, com o seed aplicado: a pasta `auth` faz login com os usuários do seed e guarda os tokens usados pelas demais pastas.
+A coleção `docs/postman/raizes-do-nordeste.postman_collection.json` tem as requisições e os testes de cada recurso. Importe o arquivo no Postman e ajuste a variável `baseUrl` da coleção (padrão `http://localhost:3000`). Rode a coleção inteira, na ordem, com o seed aplicado: a pasta `auth` faz login com os usuários do seed e guarda os tokens usados pelas demais pastas, e a pasta `cardapio` confere o cardápio do seed na unidade Boa Viagem.
 
 Para rodar pela linha de comando, com a API no ar:
 
 ```bash
 npx newman run docs/postman/raizes-do-nordeste.postman_collection.json --env-var baseUrl=http://localhost:3000
+```
+
+A coleção pode ser executada mais de uma vez, mas os registros que ela cria (cliente, funcionário, unidade, categoria e produto com "Coleção" ou "Casa Forte" no nome) ficam no banco. Para voltar ao estado do seed, zere o banco e aplique de novo as migrations e o seed:
+
+```bash
+docker compose down -v && docker compose up -d banco
+npm run prisma:deploy && npm run prisma:seed
 ```

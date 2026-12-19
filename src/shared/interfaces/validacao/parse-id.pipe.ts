@@ -5,7 +5,7 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 
-const MAIOR_ID = 2147483647;
+export const MAIOR_ID = 2147483647;
 
 @Injectable()
 export class ParseIdPipe implements PipeTransform<string, number> {
