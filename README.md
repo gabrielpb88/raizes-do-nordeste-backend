@@ -67,7 +67,7 @@ O seed cria três unidades fictícias e um usuário de demonstração por perfil
 | COZINHA   | matrícula `1003`                  | Boa Viagem (Recife) |
 | GERENTE   | matrícula `2001`                  | Aldeota (Fortaleza) |
 
-O seed também cria o catálogo da rede, com comidas típicas do Nordeste: 6 categorias (Cuscuz, Tapiocas, Pratos regionais, Bebidas, Doces e Juninos) e 14 produtos, com preço único na rede. Cada unidade tem o seu cardápio, com saldo inicial de 30 unidades por item, e alguns dados mostram as regras do cardápio (RN03):
+O seed também cria o catálogo da rede, com comidas típicas do Nordeste: 6 categorias (Cuscuz, Tapiocas, Pratos regionais, Bebidas, Doces e Juninos) e 14 produtos, com preço único na rede. Cada unidade tem o seu cardápio, com saldo inicial de 30 unidades por item (registrado como entrada no histórico de estoque), e alguns dados mostram as regras do cardápio (RN03):
 
 - a categoria **Juninos** está inativa (fora de época), então os produtos dela não aparecem em nenhum cardápio;
 - o **Arroz Maria Isabel** está inativo na rede;
@@ -82,6 +82,10 @@ O cardápio de cada unidade é público: `GET /unidades/{unidadeId}/cardapio`.
 Faça login em `POST /auth/login`: clientes e ADMIN com `{ "email", "senha" }`, funcionários com `{ "matricula", "senha" }`. A resposta traz o `token`, que vai nas rotas protegidas no cabeçalho `Authorization: Bearer <token>` (no Swagger, pelo botão **Authorize**). O token expira conforme `JWT_EXPIRES_IN`.
 
 Sem token, ou com token inválido ou expirado, a resposta é 401; com perfil sem permissão, 403. Funcionários só acessam dados da própria unidade.
+
+## Estoque
+
+O estoque é controlado por unidade. O saldo dos produtos fica em `GET /estoque?unidadeId={id}` e o histórico de movimentações em `GET /estoque/movimentacoes?unidadeId={id}`, para o ADMIN e a equipe da unidade. Entradas e saídas são registradas em `POST /estoque/movimentacoes` pelo ADMIN, pelo GERENTE ou pelo ATENDENTE (os dois últimos só na própria unidade). Uma saída maior que o saldo é recusada com 409 `ESTOQUE_INSUFICIENTE`, inclusive quando duas chegam ao mesmo tempo.
 
 ## Testes
 
@@ -102,7 +106,7 @@ Para rodar pela linha de comando, com a API no ar:
 npx newman run docs/postman/raizes-do-nordeste.postman_collection.json --env-var baseUrl=http://localhost:3000
 ```
 
-A coleção pode ser executada mais de uma vez, mas os registros que ela cria (cliente, funcionário, unidade, categoria e produto com "Coleção" ou "Casa Forte" no nome) ficam no banco. Para voltar ao estado do seed, zere o banco e aplique de novo as migrations e o seed:
+A coleção pode ser executada mais de uma vez, mas os registros que ela cria (cliente, funcionário, unidade, categoria e produto com "Coleção" ou "Casa Forte" no nome, além das movimentações de estoque desse produto) ficam no banco. Para voltar ao estado do seed, zere o banco e aplique de novo as migrations e o seed:
 
 ```bash
 docker compose down -v && docker compose up -d banco

@@ -1,0 +1,66 @@
+import { QuantidadeInvalida } from './quantidade-invalida.error';
+
+export const TIPOS_MOVIMENTACAO = ['ENTRADA', 'SAIDA', 'ESTORNO'] as const;
+
+export type TipoMovimentacao = (typeof TIPOS_MOVIMENTACAO)[number];
+
+export const TIPOS_MOVIMENTACAO_MANUAL = ['ENTRADA', 'SAIDA'] as const;
+
+export type TipoMovimentacaoManual = (typeof TIPOS_MOVIMENTACAO_MANUAL)[number];
+
+export interface DadosMovimentacao {
+  unidadeId: number;
+  produtoId: number;
+  tipo: TipoMovimentacao;
+  quantidade: number;
+  usuarioId: number | null;
+}
+
+export interface PropriedadesMovimentacao extends DadosMovimentacao {
+  id: number;
+  criadoEm: Date;
+}
+
+export class MovimentacaoEstoque {
+  private constructor(
+    private readonly dados: DadosMovimentacao,
+    readonly id?: number,
+    readonly criadoEm?: Date,
+  ) {}
+
+  static criar(dados: DadosMovimentacao): MovimentacaoEstoque {
+    if (!Number.isInteger(dados.quantidade) || dados.quantidade <= 0) {
+      throw new QuantidadeInvalida();
+    }
+
+    return new MovimentacaoEstoque({ ...dados });
+  }
+
+  static restaurar({ id, criadoEm, ...dados }: PropriedadesMovimentacao): MovimentacaoEstoque {
+    return new MovimentacaoEstoque(dados, id, criadoEm);
+  }
+
+  get unidadeId(): number {
+    return this.dados.unidadeId;
+  }
+
+  get produtoId(): number {
+    return this.dados.produtoId;
+  }
+
+  get tipo(): TipoMovimentacao {
+    return this.dados.tipo;
+  }
+
+  get quantidade(): number {
+    return this.dados.quantidade;
+  }
+
+  get usuarioId(): number | null {
+    return this.dados.usuarioId;
+  }
+
+  aumentaOSaldo(): boolean {
+    return this.dados.tipo !== 'SAIDA';
+  }
+}

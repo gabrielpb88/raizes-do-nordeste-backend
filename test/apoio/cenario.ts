@@ -66,10 +66,7 @@ export class Cenario {
   }
 
   async entrar(credenciais: Record<string, string>): Promise<string> {
-    const resposta = await this.http()
-      .post('/auth/login')
-      .send(credenciais)
-      .expect(200);
+    const resposta = await this.http().post('/auth/login').send(credenciais).expect(200);
 
     return (resposta.body as TokenDto).token;
   }
@@ -99,10 +96,7 @@ export class Cenario {
     };
   }
 
-  async criarUnidade(
-    tokenAdmin: string,
-    dados: Partial<Record<string, string>> = {},
-  ): Promise<UnidadeDto> {
+  async criarUnidade(tokenAdmin: string, dados: Partial<Record<string, string>> = {}): Promise<UnidadeDto> {
     const resposta = await this.http()
       .post('/unidades')
       .auth(tokenAdmin, { type: 'bearer' })
@@ -121,11 +115,7 @@ export class Cenario {
     return unidade;
   }
 
-  async criarFuncionario(
-    token: string,
-    perfil: PerfilFuncionario,
-    unidadeId: number,
-  ): Promise<UsuarioDeTeste> {
+  async criarFuncionario(token: string, perfil: PerfilFuncionario, unidadeId: number): Promise<UsuarioDeTeste> {
     const resposta = await this.http()
       .post('/usuarios/funcionarios')
       .auth(token, { type: 'bearer' })
@@ -166,10 +156,7 @@ export class Cenario {
     };
   }
 
-  async criarCategoria(
-    tokenAdmin: string,
-    nome = `Categoria ${randomUUID()}`,
-  ): Promise<CategoriaDto> {
+  async criarCategoria(tokenAdmin: string, nome = `Categoria ${randomUUID()}`): Promise<CategoriaDto> {
     const resposta = await this.http()
       .post('/categorias')
       .auth(tokenAdmin, { type: 'bearer' })
@@ -204,12 +191,18 @@ export class Cenario {
   }
 
   async encerrar(): Promise<void> {
-    await this.prisma.client.produtoUnidade.deleteMany({
+    await this.prisma.client.movimentacaoEstoque.deleteMany({
       where: {
         OR: [
           { produtoId: { in: this.produtosCriados } },
           { unidadeId: { in: this.unidadesCriadas } },
+          { usuarioId: { in: this.usuariosCriados } },
         ],
+      },
+    });
+    await this.prisma.client.produtoUnidade.deleteMany({
+      where: {
+        OR: [{ produtoId: { in: this.produtosCriados } }, { unidadeId: { in: this.unidadesCriadas } }],
       },
     });
     await this.prisma.client.produto.deleteMany({

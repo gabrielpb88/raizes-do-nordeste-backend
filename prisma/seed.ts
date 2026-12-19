@@ -119,8 +119,7 @@ const produtos: ProdutoSeed[] = [
   {
     categoria: 'Cuscuz',
     nome: 'Cuscuz com queijo coalho',
-    descricao:
-      'Cuscuz de milho com queijo coalho na chapa e manteiga da terra.',
+    descricao: 'Cuscuz de milho com queijo coalho na chapa e manteiga da terra.',
     preco: '14.90',
   },
   {
@@ -144,8 +143,7 @@ const produtos: ProdutoSeed[] = [
   {
     categoria: 'Pratos regionais',
     nome: 'Baião de dois',
-    descricao:
-      'Arroz, feijão-verde, queijo coalho e carne de sol, servido com manteiga da terra.',
+    descricao: 'Arroz, feijão-verde, queijo coalho e carne de sol, servido com manteiga da terra.',
     preco: '32.90',
   },
   {
@@ -164,8 +162,7 @@ const produtos: ProdutoSeed[] = [
   {
     categoria: 'Pratos regionais',
     nome: 'Acarajé',
-    descricao:
-      'Bolinho de feijão-fradinho frito no azeite de dendê, com vatapá, caruru e camarão seco.',
+    descricao: 'Bolinho de feijão-fradinho frito no azeite de dendê, com vatapá, caruru e camarão seco.',
     preco: '18.90',
   },
   {
@@ -183,8 +180,7 @@ const produtos: ProdutoSeed[] = [
   {
     categoria: 'Doces',
     nome: 'Bolo de rolo',
-    descricao:
-      'Fatia de bolo de rolo pernambucano, de massa fina enrolada com goiabada.',
+    descricao: 'Fatia de bolo de rolo pernambucano, de massa fina enrolada com goiabada.',
     preco: '9.90',
   },
   {
@@ -218,9 +214,7 @@ const cardapios: CardapioSeed[] = [
   },
   {
     unidade: ALDEOTA,
-    produtos: todosOsProdutos.filter(
-      (nome) => !['Acarajé', 'Bolo de rolo'].includes(nome),
-    ),
+    produtos: todosOsProdutos.filter((nome) => !['Acarajé', 'Bolo de rolo'].includes(nome)),
     inativos: ['Carne de sol com macaxeira'],
   },
   {
@@ -275,9 +269,7 @@ const etapas: EtapaSeed[] = [
         };
 
         await prisma.usuario.upsert({
-          where: usuario.email
-            ? { email: usuario.email }
-            : { matricula: usuario.matricula },
+          where: usuario.email ? { email: usuario.email } : { matricula: usuario.matricula },
           create: dados,
           update: dados,
         });
@@ -347,6 +339,24 @@ const etapas: EtapaSeed[] = [
           });
         }
       }
+    },
+  },
+  {
+    nome: 'entradas iniciais de estoque',
+    executar: async (prisma) => {
+      const semHistorico = await prisma.produtoUnidade.findMany({
+        where: { saldo: { gt: 0 }, movimentacoes: { none: {} } },
+      });
+
+      await prisma.movimentacaoEstoque.createMany({
+        data: semHistorico.map(({ unidadeId, produtoId, saldo }) => ({
+          unidadeId,
+          produtoId,
+          tipo: 'ENTRADA' as const,
+          quantidade: saldo,
+          usuarioId: null,
+        })),
+      });
     },
   },
 ];

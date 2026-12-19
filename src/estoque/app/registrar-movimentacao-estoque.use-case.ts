@@ -1,0 +1,57 @@
+import { Injectable } from '@nestjs/common';
+import { BuscarProdutoUseCase } from '../../produtos/app/buscar-produto.use-case';
+import { UnitOfWork } from '../../shared/app/unit-of-work';
+import { UsuarioAutenticado } from '../../shared/domain/usuario-autenticado';
+import { BuscarUnidadeUseCase } from '../../unidades/app/buscar-unidade.use-case';
+import { EstoqueInsuficiente } from '../domain/estoque-insuficiente.error';
+import { EstoqueRepository } from '../domain/estoque.repository';
+import { MovimentacaoEstoque, TipoMovimentacaoManual } from '../domain/movimentacao-estoque';
+import { garantirPermissaoParaMovimentarEstoque } from '../domain/permissoes-estoque';
+
+export interface DadosMovimentacaoManual {
+  unidadeId: number;
+  produtoId: number;
+  tipo: TipoMovimentacaoManual;
+  quantidade: number;
+}
+
+export interface MovimentacaoRegistrada {
+  movimentacao: MovimentacaoEstoque;
+  saldo: number;
+}
+
+@Injectable()
+export class RegistrarMovimentacaoEstoqueUseCase {
+  constructor(
+    private readonly estoque: EstoqueRepository,
+    private readonly unitOfWork: UnitOfWork,
+    private readonly buscarUnidade: BuscarUnidadeUseCase,
+    private readonly buscarProduto: BuscarProdutoUseCase,
+  ) {}
+
+  async executar(ator: UsuarioAutenticado, dados: DadosMovimentacaoManual): Promise<MovimentacaoRegistrada> {
+    garantirPermissaoParaMovimentarEstoque(ator, dados.unidadeId);
+    await this.buscarUnidade.executar(dados.unidadeId);
+    await this.buscarProduto.executar(dados.produtoId);
+
+    const movimentacao = MovimentacaoEstoque.criar({
+      ...dados,
+      usuarioId: ator.id,
+    });
+
+    return this.unitOfWork.execute(async () => {
+      const saldo = movimentacao.aumentaOSaldo()
+        ? await this.estoque.somarAoSaldo(movimentacao.unidadeId, movimentacao.produtoId, movimentacao.quantidade)
+        : await this.estoque.subtrairDoSaldo(movimentacao.unidadeId, movimentacao.produtoId, movimentacao.quantidade);
+
+      if (saldo === null) {
+        throw new EstoqueInsuficiente();
+      }
+
+      return {
+        movimentacao: await this.estoque.salvarMovimentacao(movimentacao),
+        saldo,
+      };
+    });
+  }
+}

@@ -45,5 +45,6 @@ import { ProdutosController } from './interfaces/produtos.controller';
       useClass: PrismaProdutoUnidadeRepository,
     },
   ],
+  exports: [BuscarProdutoUseCase],
 })
 export class ProdutosModule {}

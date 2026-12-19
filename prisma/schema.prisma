@@ -53,6 +53,8 @@ model Usuario {
   criadoEm  DateTime @default(now()) @map("criado_em") @db.Timestamptz(3)
   unidade   Unidade? @relation(fields: [unidadeId], references: [id], onDelete: Restrict)
 
+  movimentacoesEstoque MovimentacaoEstoque[]
+
   @@index([unidadeId, perfil])
   @@map("usuario")
 }
@@ -90,7 +92,33 @@ model ProdutoUnidade {
   unidade      Unidade  @relation(fields: [unidadeId], references: [id], onDelete: Restrict)
   produto      Produto  @relation(fields: [produtoId], references: [id], onDelete: Restrict)
 
+  movimentacoes MovimentacaoEstoque[]
+
   @@id([unidadeId, produtoId])
   @@index([produtoId])
   @@map("produto_unidade")
+}
+
+enum TipoMovimentacaoEstoque {
+  ENTRADA
+  SAIDA
+  ESTORNO
+
+  @@map("tipo_movimentacao_estoque")
+}
+
+model MovimentacaoEstoque {
+  id             Int                     @id @default(autoincrement())
+  unidadeId      Int                     @map("unidade_id")
+  produtoId      Int                     @map("produto_id")
+  usuarioId      Int?                    @map("usuario_id")
+  tipo           TipoMovimentacaoEstoque
+  quantidade     Int
+  criadoEm       DateTime                @default(now()) @map("criado_em") @db.Timestamptz(3)
+  produtoUnidade ProdutoUnidade          @relation(fields: [unidadeId, produtoId], references: [unidadeId, produtoId], onDelete: Restrict)
+  usuario        Usuario?                @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+
+  @@index([unidadeId, produtoId, criadoEm])
+  @@index([usuarioId])
+  @@map("movimentacao_estoque")
 }
