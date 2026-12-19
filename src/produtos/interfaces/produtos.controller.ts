@@ -1,15 +1,4 @@
-import {
-  Body,
-  Controller,
-  Get,
-  HttpCode,
-  HttpStatus,
-  Param,
-  Patch,
-  Post,
-  Put,
-  Query,
-} from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, Patch, Post, Put, Query } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiConflictResponse,
@@ -42,8 +31,7 @@ const PRODUTO_NAO_ENCONTRADO = {
 
 const CATEGORIA_INATIVA = {
   type: RespostaErroDto,
-  description:
-    'A categoria está inativa e não recebe produtos (CATEGORIA_INATIVA)',
+  description: 'A categoria está inativa e não recebe produtos (CATEGORIA_INATIVA)',
 };
 
 const JSON_INVALIDO = {
@@ -74,9 +62,7 @@ export class ProdutosController {
       'Rota pública, paginada e com filtros opcionais por categoria e ativo. O cardápio de cada unidade fica em GET /unidades/{unidadeId}/cardapio.',
   })
   @ApiOkResponse({ type: ProdutosPaginadosDto })
-  async listar(
-    @Query() consulta: ListarProdutosDto,
-  ): Promise<ProdutosPaginadosDto> {
+  async listar(@Query() consulta: ListarProdutosDto): Promise<ProdutosPaginadosDto> {
     const resultado = await this.listarProdutos.executar(
       { categoriaId: consulta.categoriaId, ativo: consulta.ativo },
       consulta.paraPaginacao(),
@@ -117,9 +103,7 @@ export class ProdutosController {
   })
   @ApiConflictResponse(CATEGORIA_INATIVA)
   async criar(@Body() dados: DadosProdutoDto): Promise<ProdutoDto> {
-    return ProdutoDto.deProduto(
-      await this.criarProduto.executar(dados.paraDadosCadastrais()),
-    );
+    return ProdutoDto.deProduto(await this.criarProduto.executar(dados.paraDadosCadastrais()));
   }
 
   @Put(':id')
@@ -134,17 +118,11 @@ export class ProdutosController {
   @ApiBadRequestResponse(JSON_INVALIDO)
   @ApiNotFoundResponse({
     type: RespostaErroDto,
-    description:
-      'Produto ou categoria não encontrados (PRODUTO_NAO_ENCONTRADO, CATEGORIA_NAO_ENCONTRADA)',
+    description: 'Produto ou categoria não encontrados (PRODUTO_NAO_ENCONTRADO, CATEGORIA_NAO_ENCONTRADA)',
   })
   @ApiConflictResponse(CATEGORIA_INATIVA)
-  async substituir(
-    @Param('id', ParseIdPipe) id: number,
-    @Body() dados: DadosProdutoDto,
-  ): Promise<ProdutoDto> {
-    return ProdutoDto.deProduto(
-      await this.substituirProduto.executar(id, dados.paraDadosCadastrais()),
-    );
+  async substituir(@Param('id', ParseIdPipe) id: number, @Body() dados: DadosProdutoDto): Promise<ProdutoDto> {
+    return ProdutoDto.deProduto(await this.substituirProduto.executar(id, dados.paraDadosCadastrais()));
   }
 
   @Patch(':id/ativo')
@@ -158,12 +136,7 @@ export class ProdutosController {
   @ApiOkResponse({ type: ProdutoDto })
   @ApiBadRequestResponse(JSON_INVALIDO)
   @ApiNotFoundResponse(PRODUTO_NAO_ENCONTRADO)
-  async alterarAtivo(
-    @Param('id', ParseIdPipe) id: number,
-    @Body() dados: AlterarAtivoDto,
-  ): Promise<ProdutoDto> {
-    return ProdutoDto.deProduto(
-      await this.alterarAtivoProduto.executar(id, dados.ativo),
-    );
+  async alterarAtivo(@Param('id', ParseIdPipe) id: number, @Body() dados: AlterarAtivoDto): Promise<ProdutoDto> {
+    return ProdutoDto.deProduto(await this.alterarAtivoProduto.executar(id, dados.ativo));
   }
 }

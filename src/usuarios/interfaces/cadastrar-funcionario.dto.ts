@@ -1,21 +1,9 @@
 import { ApiProperty } from '@nestjs/swagger';
-import {
-  IsIn,
-  IsInt,
-  IsNotEmpty,
-  IsString,
-  Max,
-  MaxLength,
-  Min,
-} from 'class-validator';
+import { IsIn, IsInt, IsNotEmpty, IsString, Max, MaxLength, Min } from 'class-validator';
 import type { PerfilFuncionario } from '../../shared/domain/perfil';
 import { PERFIS_FUNCIONARIO } from '../../shared/domain/perfil';
 import { Trim } from '../../shared/interfaces/validacao/transforms';
-import {
-  SenhaValida,
-  TAMANHO_MAXIMO_SENHA,
-  TAMANHO_MINIMO_SENHA,
-} from './senha.decorator';
+import { SenhaValida, TAMANHO_MAXIMO_SENHA, TAMANHO_MINIMO_SENHA } from './senha.decorator';
 
 export class CadastrarFuncionarioDto {
   @ApiProperty({ example: 'José Ferreira', maxLength: 100 })
@@ -28,8 +16,7 @@ export class CadastrarFuncionarioDto {
   @ApiProperty({
     enum: PERFIS_FUNCIONARIO,
     example: 'ATENDENTE',
-    description:
-      'GERENTE cadastra ATENDENTE e COZINHA; ADMIN também cadastra GERENTE',
+    description: 'GERENTE cadastra ATENDENTE e COZINHA; ADMIN também cadastra GERENTE',
   })
   @IsIn(PERFIS_FUNCIONARIO, {
     message: 'perfil deve ser ATENDENTE, COZINHA ou GERENTE',

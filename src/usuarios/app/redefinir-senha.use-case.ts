@@ -14,17 +14,11 @@ export class RedefinirSenhaUseCase {
     private readonly passwordHasher: PasswordHasher,
   ) {}
 
-  async executar(
-    ator: UsuarioAutenticado,
-    id: number,
-    novaSenha: string,
-  ): Promise<void> {
+  async executar(ator: UsuarioAutenticado, id: number, novaSenha: string): Promise<void> {
     const usuario = await this.buscarUsuario.executar(id);
 
     if (!podeRedefinirSenha(ator, usuario)) {
-      throw new AcessoNegado(
-        'Perfil sem permissão para redefinir a senha deste usuário.',
-      );
+      throw new AcessoNegado('Perfil sem permissão para redefinir a senha deste usuário.');
     }
 
     usuario.trocarSenhaHash(await this.passwordHasher.hash(novaSenha));

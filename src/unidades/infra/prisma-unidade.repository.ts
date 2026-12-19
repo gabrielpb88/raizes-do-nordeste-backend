@@ -3,11 +3,7 @@ import { calcularDeslocamento, Paginacao } from '../../shared/app/paginacao';
 import { Prisma } from '../../shared/infra/prisma/gerado/client';
 import { PrismaService } from '../../shared/infra/prisma/prisma.service';
 import { Unidade } from '../domain/unidade';
-import {
-  FiltroUnidades,
-  PaginaUnidades,
-  UnidadeRepository,
-} from '../domain/unidade.repository';
+import { FiltroUnidades, PaginaUnidades, UnidadeRepository } from '../domain/unidade.repository';
 import { toDomain, toPersistence } from './unidade.mapper';
 
 @Injectable()
@@ -24,15 +20,10 @@ export class PrismaUnidadeRepository extends UnidadeRepository {
     return registro ? toDomain(registro) : null;
   }
 
-  async listar(
-    filtro: FiltroUnidades,
-    paginacao: Paginacao,
-  ): Promise<PaginaUnidades> {
+  async listar(filtro: FiltroUnidades, paginacao: Paginacao): Promise<PaginaUnidades> {
     const where: Prisma.UnidadeWhereInput = {
       situacao: filtro.situacao,
-      cidade: filtro.cidade
-        ? { equals: filtro.cidade, mode: 'insensitive' }
-        : undefined,
+      cidade: filtro.cidade ? { equals: filtro.cidade, mode: 'insensitive' } : undefined,
     };
 
     const [registros, total] = await Promise.all([

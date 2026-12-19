@@ -3,8 +3,7 @@ import { validarVariaveisAmbiente } from './variaveis-ambiente';
 describe('validarVariaveisAmbiente', () => {
   const configuracaoValida = {
     PORT: '3002',
-    DATABASE_URL:
-      'postgresql://raizes:senha@localhost:5433/raizes_do_nordeste?schema=public',
+    DATABASE_URL: 'postgresql://raizes:senha@localhost:5433/raizes_do_nordeste?schema=public',
     JWT_SECRET: 'a'.repeat(32),
     JWT_EXPIRES_IN: '1h',
     PAGAMENTO_TEMPO_LIMITE_MS: '3000',

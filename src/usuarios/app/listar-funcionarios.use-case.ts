@@ -1,9 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import {
-  montarResultadoPaginado,
-  Paginacao,
-  ResultadoPaginado,
-} from '../../shared/app/paginacao';
+import { montarResultadoPaginado, Paginacao, ResultadoPaginado } from '../../shared/app/paginacao';
 import { AcessoNegado } from '../../shared/domain/acesso-negado.error';
 import { garantirAcessoAUnidade } from '../../shared/domain/escopo-unidade';
 import { PerfilFuncionario } from '../../shared/domain/perfil';
@@ -29,13 +25,8 @@ export class ListarFuncionariosUseCase {
   ): Promise<ResultadoPaginado<Usuario>> {
     const gerenciados = perfisGerenciadosPor(ator);
 
-    if (
-      gerenciados.length === 0 ||
-      (filtro.perfil && !gerenciados.includes(filtro.perfil))
-    ) {
-      throw new AcessoNegado(
-        'Perfil sem permissão para listar estes funcionários.',
-      );
+    if (gerenciados.length === 0 || (filtro.perfil && !gerenciados.includes(filtro.perfil))) {
+      throw new AcessoNegado('Perfil sem permissão para listar estes funcionários.');
     }
 
     if (filtro.unidadeId !== undefined) {
@@ -45,10 +36,7 @@ export class ListarFuncionariosUseCase {
     const { itens, total } = await this.usuarios.listarFuncionarios(
       {
         perfis: filtro.perfil ? [filtro.perfil] : gerenciados,
-        unidadeId:
-          ator.perfil === 'ADMIN'
-            ? filtro.unidadeId
-            : (ator.unidadeId ?? undefined),
+        unidadeId: ator.perfil === 'ADMIN' ? filtro.unidadeId : (ator.unidadeId ?? undefined),
         ativo: filtro.ativo,
       },
       paginacao,

@@ -32,23 +32,13 @@ describe('Cardápio por unidade (e2e)', () => {
     return resposta.body as ProdutoNaUnidadeDto;
   }
 
-  async function consultarCardapio(
-    unidadeId: number,
-    consulta = 'limit=100',
-  ): Promise<CardapioPaginadoDto> {
-    const resposta = await cenario
-      .http()
-      .get(`/unidades/${unidadeId}/cardapio?${consulta}`)
-      .expect(200);
+  async function consultarCardapio(unidadeId: number, consulta = 'limit=100'): Promise<CardapioPaginadoDto> {
+    const resposta = await cenario.http().get(`/unidades/${unidadeId}/cardapio?${consulta}`).expect(200);
 
     return resposta.body as CardapioPaginadoDto;
   }
 
-  async function alterarAtivoNaRede(
-    recurso: 'produtos' | 'categorias',
-    id: number,
-    ativo: boolean,
-  ): Promise<void> {
+  async function alterarAtivoNaRede(recurso: 'produtos' | 'categorias', id: number, ativo: boolean): Promise<void> {
     await cenario
       .http()
       .patch(`/${recurso}/${id}/ativo`)
@@ -57,11 +47,7 @@ describe('Cardápio por unidade (e2e)', () => {
       .expect(200);
   }
 
-  async function definirSaldo(
-    unidadeId: number,
-    produtoId: number,
-    saldo: number,
-  ): Promise<void> {
+  async function definirSaldo(unidadeId: number, produtoId: number, saldo: number): Promise<void> {
     await cenario.prisma.client.produtoUnidade.update({
       where: { unidadeId_produtoId: { unidadeId, produtoId } },
       data: { saldo },
@@ -73,11 +59,7 @@ describe('Cardápio por unidade (e2e)', () => {
     admin = await cenario.criarAdmin();
     unidade = await cenario.criarUnidade(admin.token);
     outraUnidade = await cenario.criarUnidade(admin.token);
-    gerente = await cenario.criarFuncionario(
-      admin.token,
-      'GERENTE',
-      unidade.id,
-    );
+    gerente = await cenario.criarFuncionario(admin.token, 'GERENTE', unidade.id);
     categoria = await cenario.criarCategoria(admin.token);
   });
 
@@ -91,12 +73,7 @@ describe('Cardápio por unidade (e2e)', () => {
     });
 
     it('ADMIN ativa o produto: o vínculo nasce com saldo zero', async () => {
-      const vinculo = await alterarNaUnidade(
-        admin.token,
-        outraUnidade.id,
-        produto.id,
-        true,
-      );
+      const vinculo = await alterarNaUnidade(admin.token, outraUnidade.id, produto.id, true);
 
       expect(vinculo).toEqual({
         unidadeId: outraUnidade.id,
@@ -111,12 +88,7 @@ describe('Cardápio por unidade (e2e)', () => {
       await alterarNaUnidade(gerente.token, unidade.id, produto.id, true);
       await definirSaldo(unidade.id, produto.id, 7);
 
-      const desativado = await alterarNaUnidade(
-        gerente.token,
-        unidade.id,
-        produto.id,
-        false,
-      );
+      const desativado = await alterarNaUnidade(gerente.token, unidade.id, produto.id, false);
 
       expect(desativado).toMatchObject({ ativo: false, saldo: 7 });
     });
@@ -143,36 +115,22 @@ describe('Cardápio por unidade (e2e)', () => {
         .send({ ativo: true })
         .expect(404);
 
-      expect((resposta.body as RespostaErroDto).error).toBe(
-        'PRODUTO_NAO_ENCONTRADO',
-      );
+      expect((resposta.body as RespostaErroDto).error).toBe('PRODUTO_NAO_ENCONTRADO');
     });
   });
 
   describe('GET /unidades/:unidadeId/cardapio', () => {
     it('mostra só o produto ativo na rede, de categoria ativa e ativo na unidade (RN03)', async () => {
       const loja = await cenario.criarUnidade(admin.token);
-      const categoriaQueSeraInativada = await cenario.criarCategoria(
-        admin.token,
-      );
+      const categoriaQueSeraInativada = await cenario.criarCategoria(admin.token);
       const vendido = await cenario.criarProduto(admin.token, categoria.id, {
         nome: 'Vendido',
       });
-      const inativoNaRede = await cenario.criarProduto(
-        admin.token,
-        categoria.id,
-        { nome: 'Inativo na rede' },
-      );
-      const deCategoriaInativa = await cenario.criarProduto(
-        admin.token,
-        categoriaQueSeraInativada.id,
-        { nome: 'De categoria inativa' },
-      );
-      const inativoNaUnidade = await cenario.criarProduto(
-        admin.token,
-        categoria.id,
-        { nome: 'Inativo na unidade' },
-      );
+      const inativoNaRede = await cenario.criarProduto(admin.token, categoria.id, { nome: 'Inativo na rede' });
+      const deCategoriaInativa = await cenario.criarProduto(admin.token, categoriaQueSeraInativada.id, {
+        nome: 'De categoria inativa',
+      });
+      const inativoNaUnidade = await cenario.criarProduto(admin.token, categoria.id, { nome: 'Inativo na unidade' });
       await cenario.criarProduto(admin.token, categoria.id, {
         nome: 'Sem vínculo',
       });
@@ -182,11 +140,7 @@ describe('Cardápio por unidade (e2e)', () => {
       }
       await alterarNaUnidade(admin.token, loja.id, inativoNaUnidade.id, false);
       await alterarAtivoNaRede('produtos', inativoNaRede.id, false);
-      await alterarAtivoNaRede(
-        'categorias',
-        categoriaQueSeraInativada.id,
-        false,
-      );
+      await alterarAtivoNaRede('categorias', categoriaQueSeraInativada.id, false);
 
       const cardapio = await consultarCardapio(loja.id);
 
@@ -221,10 +175,7 @@ describe('Cardápio por unidade (e2e)', () => {
     });
 
     it('responde 404 UNIDADE_NAO_ENCONTRADA para unidade inexistente', async () => {
-      const resposta = await cenario
-        .http()
-        .get(`/unidades/${ID_INEXISTENTE}/cardapio`)
-        .expect(404);
+      const resposta = await cenario.http().get(`/unidades/${ID_INEXISTENTE}/cardapio`).expect(404);
 
       expect(resposta.body).toMatchObject({
         error: 'UNIDADE_NAO_ENCONTRADA',

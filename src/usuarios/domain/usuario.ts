@@ -1,8 +1,4 @@
-import {
-  ehPerfilFuncionario,
-  Perfil,
-  PerfilFuncionario,
-} from '../../shared/domain/perfil';
+import { ehPerfilFuncionario, Perfil, PerfilFuncionario } from '../../shared/domain/perfil';
 import { UsuarioAutenticado } from '../../shared/domain/usuario-autenticado';
 
 export interface DadosNovoCliente {

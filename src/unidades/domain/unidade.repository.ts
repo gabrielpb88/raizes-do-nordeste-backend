@@ -14,10 +14,7 @@ export interface PaginaUnidades {
 export abstract class UnidadeRepository {
   abstract buscarPorId(id: number): Promise<Unidade | null>;
 
-  abstract listar(
-    filtro: FiltroUnidades,
-    paginacao: Paginacao,
-  ): Promise<PaginaUnidades>;
+  abstract listar(filtro: FiltroUnidades, paginacao: Paginacao): Promise<PaginaUnidades>;
 
   abstract salvar(unidade: Unidade): Promise<Unidade>;
 }

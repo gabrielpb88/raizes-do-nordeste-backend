@@ -1,9 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { RespostaErroDto } from '../src/shared/interfaces/erros/resposta-erro.dto';
-import {
-  UnidadeDto,
-  UnidadesPaginadasDto,
-} from '../src/unidades/interfaces/unidade.dto';
+import { UnidadeDto, UnidadesPaginadasDto } from '../src/unidades/interfaces/unidade.dto';
 import { Cenario, UsuarioDeTeste } from './apoio/cenario';
 
 const ID_INEXISTENTE = 2147483647;
@@ -58,28 +55,20 @@ describe('Unidades (e2e)', () => {
     expect(resposta.body).toMatchObject({
       error: 'VALIDATION_ERROR',
       message: 'Invalid request data.',
-      details: [
-        { field: 'uf', issue: 'uf deve ser a sigla de um estado brasileiro' },
-      ],
+      details: [{ field: 'uf', issue: 'uf deve ser a sigla de um estado brasileiro' }],
     });
   });
 
   it('GET /unidades/:id consulta uma unidade existente', async () => {
     const criada = await criarUnidade();
 
-    const resposta = await cenario
-      .http()
-      .get(`/unidades/${criada.id}`)
-      .expect(200);
+    const resposta = await cenario.http().get(`/unidades/${criada.id}`).expect(200);
 
     expect(resposta.body).toEqual(criada);
   });
 
   it('GET /unidades/:id responde 404 UNIDADE_NAO_ENCONTRADA', async () => {
-    const resposta = await cenario
-      .http()
-      .get(`/unidades/${ID_INEXISTENTE}`)
-      .expect(404);
+    const resposta = await cenario.http().get(`/unidades/${ID_INEXISTENTE}`).expect(404);
 
     expect(resposta.body).toMatchObject({
       error: 'UNIDADE_NAO_ENCONTRADA',
@@ -97,11 +86,7 @@ describe('Unidades (e2e)', () => {
       .send({ situacao: 'ABERTA' })
       .expect(200);
 
-    const resposta = await cenario
-      .http()
-      .get('/unidades')
-      .query({ cidade, situacao: 'ABERTA' })
-      .expect(200);
+    const resposta = await cenario.http().get('/unidades').query({ cidade, situacao: 'ABERTA' }).expect(200);
 
     const pagina = resposta.body as UnidadesPaginadasDto;
     expect(pagina).toMatchObject({ pagina: 1, limite: 20, total: 1 });
@@ -118,9 +103,7 @@ describe('Unidades (e2e)', () => {
       .send({ ...dadosValidos(), nome: 'Raízes do Nordeste - Alterada' })
       .expect(200);
 
-    expect((resposta.body as UnidadeDto).nome).toBe(
-      'Raízes do Nordeste - Alterada',
-    );
+    expect((resposta.body as UnidadeDto).nome).toBe('Raízes do Nordeste - Alterada');
   });
 
   describe('permissões', () => {
@@ -131,19 +114,11 @@ describe('Unidades (e2e)', () => {
     beforeAll(async () => {
       propria = await criarUnidade();
       outra = await criarUnidade();
-      gerente = await cenario.criarFuncionario(
-        admin.token,
-        'GERENTE',
-        propria.id,
-      );
+      gerente = await cenario.criarFuncionario(admin.token, 'GERENTE', propria.id);
     });
 
     it('responde 401 ao cadastrar sem token', async () => {
-      const resposta = await cenario
-        .http()
-        .post('/unidades')
-        .send(dadosValidos())
-        .expect(401);
+      const resposta = await cenario.http().post('/unidades').send(dadosValidos()).expect(401);
 
       expect((resposta.body as RespostaErroDto).error).toBe('UNAUTHORIZED');
     });

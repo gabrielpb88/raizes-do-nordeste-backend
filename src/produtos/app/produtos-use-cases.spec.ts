@@ -2,26 +2,14 @@ import { AcessoNegado } from '../../shared/domain/acesso-negado.error';
 import { UsuarioAutenticado } from '../../shared/domain/usuario-autenticado';
 import { BuscarUnidadeUseCase } from '../../unidades/app/buscar-unidade.use-case';
 import { Unidade } from '../../unidades/domain/unidade';
-import {
-  PaginaUnidades,
-  UnidadeRepository,
-} from '../../unidades/domain/unidade.repository';
+import { PaginaUnidades, UnidadeRepository } from '../../unidades/domain/unidade.repository';
 import { Categoria } from '../domain/categoria';
 import { CategoriaInativa } from '../domain/categoria-inativa.error';
-import {
-  CategoriaRepository,
-  PaginaCategorias,
-} from '../domain/categoria.repository';
+import { CategoriaRepository, PaginaCategorias } from '../domain/categoria.repository';
 import { DadosCadastraisProduto, Produto } from '../domain/produto';
 import { ProdutoUnidade } from '../domain/produto-unidade';
-import {
-  PaginaCardapio,
-  ProdutoUnidadeRepository,
-} from '../domain/produto-unidade.repository';
-import {
-  PaginaProdutos,
-  ProdutoRepository,
-} from '../domain/produto.repository';
+import { PaginaCardapio, ProdutoUnidadeRepository } from '../domain/produto-unidade.repository';
+import { PaginaProdutos, ProdutoRepository } from '../domain/produto.repository';
 import { AlterarAtivoProdutoNaUnidadeUseCase } from './alterar-ativo-produto-na-unidade.use-case';
 import { BuscarCategoriaUseCase } from './buscar-categoria.use-case';
 import { BuscarProdutoUseCase } from './buscar-produto.use-case';
@@ -84,16 +72,11 @@ class ProdutoUnidadeRepositoryEmMemoria extends ProdutoUnidadeRepository {
   readonly registros = new Map<string, ProdutoUnidade>();
 
   buscar(unidadeId: number, produtoId: number): Promise<ProdutoUnidade | null> {
-    return Promise.resolve(
-      this.registros.get(`${unidadeId}:${produtoId}`) ?? null,
-    );
+    return Promise.resolve(this.registros.get(`${unidadeId}:${produtoId}`) ?? null);
   }
 
   salvar(produtoUnidade: ProdutoUnidade): Promise<ProdutoUnidade> {
-    this.registros.set(
-      `${produtoUnidade.unidadeId}:${produtoUnidade.produtoId}`,
-      produtoUnidade,
-    );
+    this.registros.set(`${produtoUnidade.unidadeId}:${produtoUnidade.produtoId}`, produtoUnidade);
 
     return Promise.resolve(produtoUnidade);
   }
@@ -136,9 +119,7 @@ describe('Casos de uso de produtos e cardápio', () => {
   let cuscuz: Categoria;
   let juninos: Categoria;
 
-  const dadosProduto = (
-    dados: Partial<DadosCadastraisProduto> = {},
-  ): DadosCadastraisProduto => ({
+  const dadosProduto = (dados: Partial<DadosCadastraisProduto> = {}): DadosCadastraisProduto => ({
     categoriaId: cuscuz.id!,
     nome: 'Cuscuz com queijo coalho',
     descricao: 'Cuscuz de milho com queijo coalho na chapa.',
@@ -153,26 +134,19 @@ describe('Casos de uso de produtos e cardápio', () => {
     buscarProduto = new BuscarProdutoUseCase(produtos);
 
     cuscuz = await categorias.salvar(Categoria.criar('Cuscuz'));
-    juninos = await categorias.salvar(
-      Categoria.restaurar({ id: 99, nome: 'Juninos', ativo: false }),
-    );
+    juninos = await categorias.salvar(Categoria.restaurar({ id: 99, nome: 'Juninos', ativo: false }));
   });
 
   describe('produtos', () => {
     it('cria o produto ativo na rede, em categoria ativa', async () => {
-      const produto = await new CriarProdutoUseCase(
-        produtos,
-        buscarCategoria,
-      ).executar(dadosProduto());
+      const produto = await new CriarProdutoUseCase(produtos, buscarCategoria).executar(dadosProduto());
 
       expect(produto).toMatchObject({ ...dadosProduto(), ativo: true });
     });
 
     it('recusa criar produto em categoria inativa, sem salvar', async () => {
       await expect(
-        new CriarProdutoUseCase(produtos, buscarCategoria).executar(
-          dadosProduto({ categoriaId: juninos.id! }),
-        ),
+        new CriarProdutoUseCase(produtos, buscarCategoria).executar(dadosProduto({ categoriaId: juninos.id! })),
       ).rejects.toThrow(CategoriaInativa);
       expect(produtos.registros.size).toBe(0);
     });
@@ -181,11 +155,10 @@ describe('Casos de uso de produtos e cardápio', () => {
       const criado = await produtos.salvar(Produto.criar(dadosProduto()));
 
       await expect(
-        new SubstituirProdutoUseCase(
-          produtos,
-          buscarProduto,
-          buscarCategoria,
-        ).executar(criado.id!, dadosProduto({ categoriaId: juninos.id! })),
+        new SubstituirProdutoUseCase(produtos, buscarProduto, buscarCategoria).executar(
+          criado.id!,
+          dadosProduto({ categoriaId: juninos.id! }),
+        ),
       ).rejects.toThrow(new CategoriaInativa('Juninos'));
     });
   });
@@ -220,12 +193,7 @@ describe('Casos de uso de produtos e cardápio', () => {
     });
 
     it('ADMIN ativa o produto na unidade: o vínculo nasce com saldo zero', async () => {
-      const resultado = await alterarNaUnidade.executar(
-        admin,
-        UNIDADE_ID,
-        produto.id!,
-        true,
-      );
+      const resultado = await alterarNaUnidade.executar(admin, UNIDADE_ID, produto.id!, true);
 
       expect(resultado).toMatchObject({
         unidadeId: UNIDADE_ID,
@@ -236,14 +204,9 @@ describe('Casos de uso de produtos e cardápio', () => {
     });
 
     it('recusa o GERENTE de outra unidade (RN12)', async () => {
-      await expect(
-        alterarNaUnidade.executar(
-          gerenteDeOutraUnidade,
-          UNIDADE_ID,
-          produto.id!,
-          true,
-        ),
-      ).rejects.toThrow(AcessoNegado);
+      await expect(alterarNaUnidade.executar(gerenteDeOutraUnidade, UNIDADE_ID, produto.id!, true)).rejects.toThrow(
+        AcessoNegado,
+      );
       expect(produtosNaUnidade.registros.size).toBe(0);
     });
   });

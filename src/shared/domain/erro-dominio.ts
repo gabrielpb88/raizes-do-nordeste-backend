@@ -1,5 +1,4 @@
-export type TipoErroDominio =
-  'NAO_ENCONTRADO' | 'CONFLITO' | 'INVALIDO' | 'NAO_AUTENTICADO' | 'PROIBIDO';
+export type TipoErroDominio = 'NAO_ENCONTRADO' | 'CONFLITO' | 'INVALIDO' | 'NAO_AUTENTICADO' | 'PROIBIDO';
 
 export abstract class ErroDominio extends Error {
   protected constructor(

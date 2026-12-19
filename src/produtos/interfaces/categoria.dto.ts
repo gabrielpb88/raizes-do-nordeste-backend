@@ -10,8 +10,7 @@ export class CategoriaDto {
 
   @ApiProperty({
     example: true,
-    description:
-      'Categoria inativa não recebe produtos, e os produtos dela saem do cardápio.',
+    description: 'Categoria inativa não recebe produtos, e os produtos dela saem do cardápio.',
   })
   ativo!: boolean;
 

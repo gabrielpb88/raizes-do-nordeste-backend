@@ -19,13 +19,7 @@ export class ProdutoUnidade {
     return new ProdutoUnidade(unidadeId, produtoId, false, 0);
   }
 
-  static restaurar({
-    unidadeId,
-    produtoId,
-    ativo,
-    saldo,
-    atualizadoEm,
-  }: PropriedadesProdutoUnidade): ProdutoUnidade {
+  static restaurar({ unidadeId, produtoId, ativo, saldo, atualizadoEm }: PropriedadesProdutoUnidade): ProdutoUnidade {
     return new ProdutoUnidade(unidadeId, produtoId, ativo, saldo, atualizadoEm);
   }
 

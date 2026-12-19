@@ -3,11 +3,7 @@ import { calcularDeslocamento, Paginacao } from '../../shared/app/paginacao';
 import { Prisma } from '../../shared/infra/prisma/gerado/client';
 import { PrismaService } from '../../shared/infra/prisma/prisma.service';
 import { Produto } from '../domain/produto';
-import {
-  FiltroProdutos,
-  PaginaProdutos,
-  ProdutoRepository,
-} from '../domain/produto.repository';
+import { FiltroProdutos, PaginaProdutos, ProdutoRepository } from '../domain/produto.repository';
 import { toDomain, toPersistence } from './produto.mapper';
 
 @Injectable()
@@ -24,10 +20,7 @@ export class PrismaProdutoRepository extends ProdutoRepository {
     return registro ? toDomain(registro) : null;
   }
 
-  async listar(
-    filtro: FiltroProdutos,
-    paginacao: Paginacao,
-  ): Promise<PaginaProdutos> {
+  async listar(filtro: FiltroProdutos, paginacao: Paginacao): Promise<PaginaProdutos> {
     const where: Prisma.ProdutoWhereInput = {
       categoriaId: filtro.categoriaId,
       ativo: filtro.ativo,

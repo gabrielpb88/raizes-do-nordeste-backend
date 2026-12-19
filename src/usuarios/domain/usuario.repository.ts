@@ -20,10 +20,7 @@ export abstract class UsuarioRepository {
 
   abstract buscarPorMatricula(matricula: string): Promise<Usuario | null>;
 
-  abstract listarFuncionarios(
-    filtro: FiltroFuncionarios,
-    paginacao: Paginacao,
-  ): Promise<PaginaUsuarios>;
+  abstract listarFuncionarios(filtro: FiltroFuncionarios, paginacao: Paginacao): Promise<PaginaUsuarios>;
 
   abstract salvar(usuario: Usuario): Promise<Usuario>;
 }

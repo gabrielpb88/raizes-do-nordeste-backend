@@ -2,10 +2,7 @@ import { ApiProperty } from '@nestjs/swagger';
 import { IsIn, IsNotEmpty, IsString, MaxLength } from 'class-validator';
 import type { Uf } from '../../shared/domain/uf';
 import { UFS } from '../../shared/domain/uf';
-import {
-  ToUpperCase,
-  Trim,
-} from '../../shared/interfaces/validacao/transforms';
+import { ToUpperCase, Trim } from '../../shared/interfaces/validacao/transforms';
 
 export class DadosUnidadeDto {
   @ApiProperty({ example: 'Raízes do Nordeste - Boa Viagem', maxLength: 100 })

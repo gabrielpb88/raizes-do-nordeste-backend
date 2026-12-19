@@ -13,10 +13,7 @@ export interface PaginaCategorias {
 export abstract class CategoriaRepository {
   abstract buscarPorId(id: number): Promise<Categoria | null>;
 
-  abstract listar(
-    filtro: FiltroCategorias,
-    paginacao: Paginacao,
-  ): Promise<PaginaCategorias>;
+  abstract listar(filtro: FiltroCategorias, paginacao: Paginacao): Promise<PaginaCategorias>;
 
   abstract salvar(categoria: Categoria): Promise<Categoria>;
 }

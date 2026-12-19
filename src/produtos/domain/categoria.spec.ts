@@ -3,9 +3,7 @@ import { CategoriaInativa } from './categoria-inativa.error';
 
 describe('Categoria', () => {
   it('categoria ativa recebe produtos', () => {
-    expect(() =>
-      Categoria.criar('Cuscuz').garantirQueRecebeProdutos(),
-    ).not.toThrow();
+    expect(() => Categoria.criar('Cuscuz').garantirQueRecebeProdutos()).not.toThrow();
   });
 
   it('categoria inativa não recebe produtos', () => {
@@ -15,8 +13,6 @@ describe('Categoria', () => {
       ativo: false,
     });
 
-    expect(() => juninos.garantirQueRecebeProdutos()).toThrow(
-      new CategoriaInativa('Juninos'),
-    );
+    expect(() => juninos.garantirQueRecebeProdutos()).toThrow(new CategoriaInativa('Juninos'));
   });
 });

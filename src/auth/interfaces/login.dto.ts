@@ -8,10 +8,7 @@ import {
   ValidationArguments,
   registerDecorator,
 } from 'class-validator';
-import {
-  ToLowerCase,
-  Trim,
-} from '../../shared/interfaces/validacao/transforms';
+import { ToLowerCase, Trim } from '../../shared/interfaces/validacao/transforms';
 
 function SemOCampo(outroCampo: string, mensagem: string): PropertyDecorator {
   return (alvo, propriedade) =>
@@ -22,8 +19,7 @@ function SemOCampo(outroCampo: string, mensagem: string): PropertyDecorator {
       options: { message: mensagem },
       validator: {
         validate: (_valor: unknown, argumentos: ValidationArguments) =>
-          (argumentos.object as Record<string, unknown>)[outroCampo] ===
-          undefined,
+          (argumentos.object as Record<string, unknown>)[outroCampo] === undefined,
       },
     });
 }

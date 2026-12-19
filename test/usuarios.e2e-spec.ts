@@ -1,9 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { RespostaErroDto } from '../src/shared/interfaces/erros/resposta-erro.dto';
-import {
-  FuncionariosPaginadosDto,
-  UsuarioDto,
-} from '../src/usuarios/interfaces/usuario.dto';
+import { FuncionariosPaginadosDto, UsuarioDto } from '../src/usuarios/interfaces/usuario.dto';
 import { Cenario, SENHA_TESTE, UsuarioDeTeste } from './apoio/cenario';
 
 const ID_INEXISTENTE = 2147483647;
@@ -95,11 +92,7 @@ describe('Usuários (e2e)', () => {
 
   describe('GET /usuarios/me e PATCH /usuarios/me/senha', () => {
     it('devolve os dados do usuário logado', async () => {
-      const resposta = await cenario
-        .http()
-        .get('/usuarios/me')
-        .auth(gerenteA.token, { type: 'bearer' })
-        .expect(200);
+      const resposta = await cenario.http().get('/usuarios/me').auth(gerenteA.token, { type: 'bearer' }).expect(200);
 
       expect(resposta.body).toMatchObject({
         id: gerenteA.id,
@@ -121,19 +114,11 @@ describe('Usuários (e2e)', () => {
         .expect(204);
 
       await cenario.entrar({ email: cliente.email!, senha: NOVA_SENHA });
-      await cenario
-        .http()
-        .post('/auth/login')
-        .send({ email: cliente.email, senha: SENHA_TESTE })
-        .expect(401);
+      await cenario.http().post('/auth/login').send({ email: cliente.email, senha: SENHA_TESTE }).expect(401);
     });
 
     it('responde 422 SENHA_ATUAL_INCORRETA quando a senha atual não confere', async () => {
-      const atendente = await cenario.criarFuncionario(
-        gerenteA.token,
-        'ATENDENTE',
-        unidadeA,
-      );
+      const atendente = await cenario.criarFuncionario(gerenteA.token, 'ATENDENTE', unidadeA);
 
       const resposta = await cenario
         .http()
@@ -151,11 +136,7 @@ describe('Usuários (e2e)', () => {
 
   describe('POST /usuarios/funcionarios', () => {
     it('ADMIN cadastra GERENTE com matrícula de quatro dígitos gerada', async () => {
-      const gerente = await cenario.criarFuncionario(
-        admin.token,
-        'GERENTE',
-        unidadeB,
-      );
+      const gerente = await cenario.criarFuncionario(admin.token, 'GERENTE', unidadeB);
 
       expect(gerente.matricula).toMatch(/^\d{4}$/);
       expect(gerente).toMatchObject({
@@ -195,9 +176,7 @@ describe('Usuários (e2e)', () => {
         })
         .expect(404);
 
-      expect((resposta.body as RespostaErroDto).error).toBe(
-        'UNIDADE_NAO_ENCONTRADA',
-      );
+      expect((resposta.body as RespostaErroDto).error).toBe('UNIDADE_NAO_ENCONTRADA');
     });
   });
 
@@ -223,11 +202,7 @@ describe('Usuários (e2e)', () => {
 
   describe('PATCH /usuarios/:id/senha', () => {
     it('GERENTE redefine a senha de um atendente da própria unidade', async () => {
-      const atendente = await cenario.criarFuncionario(
-        gerenteA.token,
-        'ATENDENTE',
-        unidadeA,
-      );
+      const atendente = await cenario.criarFuncionario(gerenteA.token, 'ATENDENTE', unidadeA);
 
       await cenario
         .http()

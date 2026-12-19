@@ -15,10 +15,7 @@ describe('UnitOfWork com Prisma (e2e)', () => {
   };
 
   const inserir = (valor: string) =>
-    prisma.client.$executeRawUnsafe(
-      'INSERT INTO teste_unidade_de_trabalho (valor) VALUES ($1)',
-      valor,
-    );
+    prisma.client.$executeRawUnsafe('INSERT INTO teste_unidade_de_trabalho (valor) VALUES ($1)', valor);
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
@@ -39,9 +36,7 @@ describe('UnitOfWork com Prisma (e2e)', () => {
   });
 
   afterAll(async () => {
-    await prisma.$executeRawUnsafe(
-      'DROP TABLE IF EXISTS teste_unidade_de_trabalho',
-    );
+    await prisma.$executeRawUnsafe('DROP TABLE IF EXISTS teste_unidade_de_trabalho');
     await prisma.$disconnect();
   });
 

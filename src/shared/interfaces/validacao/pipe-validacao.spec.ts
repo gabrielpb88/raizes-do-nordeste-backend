@@ -39,10 +39,7 @@ describe('criarPipeValidacao', () => {
   const metadados = { type: 'body' as const, metatype: PedidoDto };
 
   it('recusa com 422 e lista os campos inválidos, inclusive os aninhados', async () => {
-    const promessa = pipe.transform(
-      { itens: [{ quantidade: 2 }, { quantidade: 0 }] },
-      metadados,
-    );
+    const promessa = pipe.transform({ itens: [{ quantidade: 2 }, { quantidade: 0 }] }, metadados);
 
     await expect(promessa).rejects.toBeInstanceOf(UnprocessableEntityException);
     await promessa.catch((erro: UnprocessableEntityException) => {

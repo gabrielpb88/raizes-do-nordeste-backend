@@ -10,10 +10,7 @@ function regrasDeId(campo: string) {
 }
 
 export function IdObrigatorio(campo: string) {
-  return applyDecorators(
-    IsNotEmpty({ message: `${campo} é obrigatório` }),
-    ...regrasDeId(campo),
-  );
+  return applyDecorators(IsNotEmpty({ message: `${campo} é obrigatório` }), ...regrasDeId(campo));
 }
 
 export function IdOpcional(campo: string) {

@@ -77,8 +77,7 @@ export class CardapioController {
   })
   @ApiNotFoundResponse({
     type: RespostaErroDto,
-    description:
-      'Unidade ou produto não encontrados (UNIDADE_NAO_ENCONTRADA, PRODUTO_NAO_ENCONTRADO)',
+    description: 'Unidade ou produto não encontrados (UNIDADE_NAO_ENCONTRADA, PRODUTO_NAO_ENCONTRADO)',
   })
   async alterarAtivo(
     @UsuarioLogado() usuario: UsuarioAutenticado,
@@ -87,12 +86,7 @@ export class CardapioController {
     @Body() dados: AlterarAtivoDto,
   ): Promise<ProdutoNaUnidadeDto> {
     return ProdutoNaUnidadeDto.deProdutoUnidade(
-      await this.alterarAtivoProdutoNaUnidade.executar(
-        usuario,
-        unidadeId,
-        produtoId,
-        dados.ativo,
-      ),
+      await this.alterarAtivoProdutoNaUnidade.executar(usuario, unidadeId, produtoId, dados.ativo),
     );
   }
 }

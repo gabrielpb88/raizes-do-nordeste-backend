@@ -14,31 +14,20 @@ export interface AlvoGestao {
   unidadeId: number | null;
 }
 
-export function perfisGerenciadosPor(
-  ator: UsuarioAutenticado,
-): readonly PerfilFuncionario[] {
+export function perfisGerenciadosPor(ator: UsuarioAutenticado): readonly PerfilFuncionario[] {
   return PERFIS_GERENCIADOS[ator.perfil];
 }
 
-export function podeGerenciarFuncionario(
-  ator: UsuarioAutenticado,
-  alvo: AlvoGestao,
-): boolean {
+export function podeGerenciarFuncionario(ator: UsuarioAutenticado, alvo: AlvoGestao): boolean {
   const gerenciados: readonly Perfil[] = perfisGerenciadosPor(ator);
 
   if (!gerenciados.includes(alvo.perfil)) {
     return false;
   }
 
-  return (
-    ator.perfil === 'ADMIN' ||
-    (alvo.unidadeId !== null && alvo.unidadeId === ator.unidadeId)
-  );
+  return ator.perfil === 'ADMIN' || (alvo.unidadeId !== null && alvo.unidadeId === ator.unidadeId);
 }
 
-export function podeRedefinirSenha(
-  ator: UsuarioAutenticado,
-  alvo: AlvoGestao,
-): boolean {
+export function podeRedefinirSenha(ator: UsuarioAutenticado, alvo: AlvoGestao): boolean {
   return ator.perfil === 'ADMIN' || podeGerenciarFuncionario(ator, alvo);
 }

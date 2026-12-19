@@ -14,9 +14,7 @@ import { JwtAuthGuard } from './interfaces/jwt-auth.guard';
 import { RolesGuard } from './interfaces/roles.guard';
 
 function lerExpiracao(valor: string): JwtSignOptions['expiresIn'] {
-  return (
-    /^\d+$/.test(valor) ? Number(valor) : valor
-  ) as JwtSignOptions['expiresIn'];
+  return (/^\d+$/.test(valor) ? Number(valor) : valor) as JwtSignOptions['expiresIn'];
 }
 
 @Module({
@@ -29,9 +27,7 @@ function lerExpiracao(valor: string): JwtSignOptions['expiresIn'] {
         secret: configuracao.get('JWT_SECRET', { infer: true }),
         signOptions: {
           algorithm: 'HS256',
-          expiresIn: lerExpiracao(
-            configuracao.get('JWT_EXPIRES_IN', { infer: true }),
-          ),
+          expiresIn: lerExpiracao(configuracao.get('JWT_EXPIRES_IN', { infer: true })),
         },
       }),
     }),

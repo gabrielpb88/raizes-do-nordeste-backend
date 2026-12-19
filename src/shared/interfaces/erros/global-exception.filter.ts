@@ -1,11 +1,4 @@
-import {
-  ArgumentsHost,
-  Catch,
-  ExceptionFilter,
-  HttpException,
-  HttpStatus,
-  Logger,
-} from '@nestjs/common';
+import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus, Logger } from '@nestjs/common';
 import { Request, Response } from 'express';
 import { ErroDominio, TipoErroDominio } from '../../domain/erro-dominio';
 import { RequestContext } from '../../infra/contexto/request-context';
@@ -123,20 +116,13 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     };
   }
 
-  private converterHttp(
-    excecao: HttpException,
-    requisicao: Request,
-  ): ErroConvertido {
+  private converterHttp(excecao: HttpException, requisicao: Request): ErroConvertido {
     const status = excecao.getStatus();
     const corpo = excecao.getResponse();
     const padrao = {
       status,
-      error:
-        CODIGO_POR_STATUS[status] ??
-        (status >= 500 ? 'INTERNAL_ERROR' : `HTTP_${status}`),
-      message:
-        MENSAGEM_POR_STATUS[status] ??
-        MENSAGEM_POR_STATUS[status >= 500 ? 500 : 400],
+      error: CODIGO_POR_STATUS[status] ?? (status >= 500 ? 'INTERNAL_ERROR' : `HTTP_${status}`),
+      message: MENSAGEM_POR_STATUS[status] ?? MENSAGEM_POR_STATUS[status >= 500 ? 500 : 400],
       details: [] as DetalheErroDto[],
     };
 
@@ -148,28 +134,20 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     }
 
     if (typeof corpo !== 'object' || corpo === null) {
-      return typeof corpo === 'string' && corpo !== excecao.name
-        ? { ...padrao, message: corpo }
-        : padrao;
+      return typeof corpo === 'string' && corpo !== excecao.name ? { ...padrao, message: corpo } : padrao;
     }
 
     const { error, message, details } = corpo as Record<string, unknown>;
 
     return {
       ...padrao,
-      error:
-        typeof error === 'string' && /^[A-Z][A-Z0-9_]+$/.test(error)
-          ? error
-          : padrao.error,
+      error: typeof error === 'string' && /^[A-Z][A-Z0-9_]+$/.test(error) ? error : padrao.error,
       message: this.mensagemPersonalizada(message, excecao) ?? padrao.message,
       details: Array.isArray(details) ? (details as DetalheErroDto[]) : [],
     };
   }
 
-  private mensagemPersonalizada(
-    mensagem: unknown,
-    excecao: HttpException,
-  ): string | undefined {
+  private mensagemPersonalizada(mensagem: unknown, excecao: HttpException): string | undefined {
     const texto = Array.isArray(mensagem) ? mensagem.join('; ') : mensagem;
 
     if (typeof texto !== 'string' || texto === '') {
@@ -178,8 +156,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
 
     const ehPadraoDoNest =
       texto === excecao.name ||
-      texto.replace(/\s/g, '').toLowerCase() ===
-        excecao.name.replace(/Exception$/, '').toLowerCase();
+      texto.replace(/\s/g, '').toLowerCase() === excecao.name.replace(/Exception$/, '').toLowerCase();
 
     return ehPadraoDoNest ? undefined : texto;
   }
@@ -188,9 +165,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     const original = excecao instanceof HttpException ? excecao.cause : excecao;
 
     return (
-      original instanceof SyntaxError &&
-      (original as SyntaxError & { type?: string }).type ===
-        'entity.parse.failed'
+      original instanceof SyntaxError && (original as SyntaxError & { type?: string }).type === 'entity.parse.failed'
     );
   }
 }

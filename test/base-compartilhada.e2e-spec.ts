@@ -1,11 +1,4 @@
-import {
-  Body,
-  Controller,
-  Get,
-  INestApplication,
-  Post,
-  Query,
-} from '@nestjs/common';
+import { Body, Controller, Get, INestApplication, Post, Query } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { IsIn, IsString } from 'class-validator';
 import request from 'supertest';
@@ -62,8 +55,7 @@ const paginacoesInvalidas = [
   },
 ];
 
-const FORMATO_UUID =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const FORMATO_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 describe('Base compartilhada (e2e)', () => {
   let app: INestApplication<App>;
@@ -84,9 +76,7 @@ describe('Base compartilhada (e2e)', () => {
 
   describe('request id', () => {
     it('gera um X-Request-Id e o repete no corpo do erro', async () => {
-      const resposta = await request(app.getHttpServer())
-        .get('/rota-inexistente')
-        .expect(404);
+      const resposta = await request(app.getHttpServer()).get('/rota-inexistente').expect(404);
 
       const requestId = resposta.header['x-request-id'];
       expect(requestId).toMatch(FORMATO_UUID);
@@ -148,9 +138,7 @@ describe('Base compartilhada (e2e)', () => {
   describe('paginação', () => {
     for (const { query, campo, problema } of paginacoesInvalidas) {
       it(`recusa ${query} com 422`, async () => {
-        const resposta = await request(app.getHttpServer())
-          .get(`/teste/paginacao?${query}`)
-          .expect(422);
+        const resposta = await request(app.getHttpServer()).get(`/teste/paginacao?${query}`).expect(422);
 
         const corpo = resposta.body as RespostaErroDto;
         expect(corpo.details).toEqual([{ field: campo, issue: problema }]);
@@ -160,9 +148,7 @@ describe('Base compartilhada (e2e)', () => {
 
   describe('erros', () => {
     it('converte erro de domínio de conflito em 409 com o código da regra', async () => {
-      const resposta = await request(app.getHttpServer())
-        .get('/teste/erro-dominio')
-        .expect(409);
+      const resposta = await request(app.getHttpServer()).get('/teste/erro-dominio').expect(409);
 
       expect(resposta.body).toMatchObject({
         error: 'ESTOQUE_INSUFICIENTE',
@@ -171,9 +157,7 @@ describe('Base compartilhada (e2e)', () => {
     });
 
     it('responde 500 sem expor o erro interno', async () => {
-      const resposta = await request(app.getHttpServer())
-        .get('/teste/erro-inesperado')
-        .expect(500);
+      const resposta = await request(app.getHttpServer()).get('/teste/erro-inesperado').expect(500);
 
       expect(resposta.body).toMatchObject({
         error: 'INTERNAL_ERROR',

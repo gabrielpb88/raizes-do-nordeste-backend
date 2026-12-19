@@ -5,14 +5,9 @@ import { UsuarioAutenticado } from '../../shared/domain/usuario-autenticado';
 
 const PERFIS_QUE_ALTERAM_CARDAPIO: readonly Perfil[] = ['ADMIN', 'GERENTE'];
 
-export function garantirPermissaoParaAlterarCardapio(
-  ator: UsuarioAutenticado,
-  unidadeId: number,
-): void {
+export function garantirPermissaoParaAlterarCardapio(ator: UsuarioAutenticado, unidadeId: number): void {
   if (!PERFIS_QUE_ALTERAM_CARDAPIO.includes(ator.perfil)) {
-    throw new AcessoNegado(
-      'Perfil sem permissão para alterar o cardápio da unidade.',
-    );
+    throw new AcessoNegado('Perfil sem permissão para alterar o cardápio da unidade.');
   }
 
   garantirAcessoAUnidade(ator, unidadeId);

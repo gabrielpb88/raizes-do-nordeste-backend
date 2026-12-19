@@ -1,14 +1,4 @@
-import {
-  Body,
-  Controller,
-  Get,
-  HttpCode,
-  HttpStatus,
-  Param,
-  Patch,
-  Post,
-  Query,
-} from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, Patch, Post, Query } from '@nestjs/common';
 import {
   ApiConflictResponse,
   ApiCreatedResponse,
@@ -66,9 +56,7 @@ export class FuncionariosController {
     @UsuarioLogado() usuario: UsuarioAutenticado,
     @Body() dados: CadastrarFuncionarioDto,
   ): Promise<UsuarioDto> {
-    return UsuarioDto.deUsuario(
-      await this.cadastrarFuncionario.executar(usuario, dados),
-    );
+    return UsuarioDto.deUsuario(await this.cadastrarFuncionario.executar(usuario, dados));
   }
 
   @Get()
@@ -101,8 +89,7 @@ export class FuncionariosController {
   @Patch(':id/ativo')
   @ApiOperation({
     summary: 'Ativa ou desativa um funcionário',
-    description:
-      'Funcionário inativo não consegue fazer login, e o token que ele já tinha deixa de valer.',
+    description: 'Funcionário inativo não consegue fazer login, e o token que ele já tinha deixa de valer.',
   })
   @ApiParam({ name: 'id', type: Number, example: 3 })
   @ApiOkResponse({ type: UsuarioDto })
@@ -115,8 +102,6 @@ export class FuncionariosController {
     @Param('id', ParseIdPipe) id: number,
     @Body() dados: AlterarAtivoDto,
   ): Promise<UsuarioDto> {
-    return UsuarioDto.deUsuario(
-      await this.alterarAtivoFuncionario.executar(usuario, id, dados.ativo),
-    );
+    return UsuarioDto.deUsuario(await this.alterarAtivoFuncionario.executar(usuario, id, dados.ativo));
   }
 }

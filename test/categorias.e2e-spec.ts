@@ -1,8 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import {
-  CategoriaDto,
-  CategoriasPaginadasDto,
-} from '../src/produtos/interfaces/categoria.dto';
+import { CategoriaDto, CategoriasPaginadasDto } from '../src/produtos/interfaces/categoria.dto';
 import { RespostaErroDto } from '../src/shared/interfaces/erros/resposta-erro.dto';
 import { Cenario, UsuarioDeTeste } from './apoio/cenario';
 
@@ -19,10 +16,7 @@ describe('Categorias (e2e)', () => {
 
   afterAll(() => cenario.encerrar());
 
-  async function alterarAtivo(
-    id: number,
-    ativo: boolean,
-  ): Promise<CategoriaDto> {
+  async function alterarAtivo(id: number, ativo: boolean): Promise<CategoriaDto> {
     const resposta = await cenario
       .http()
       .patch(`/categorias/${id}/ativo`)
@@ -83,13 +77,8 @@ describe('Categorias (e2e)', () => {
     const inativa = await cenario.criarCategoria(admin.token);
     await alterarAtivo(inativa.id, false);
 
-    const resposta = await cenario
-      .http()
-      .get('/categorias?ativo=false&limit=100')
-      .expect(200);
-    const ids = (resposta.body as CategoriasPaginadasDto).itens.map(
-      (categoria) => categoria.id,
-    );
+    const resposta = await cenario.http().get('/categorias?ativo=false&limit=100').expect(200);
+    const ids = (resposta.body as CategoriasPaginadasDto).itens.map((categoria) => categoria.id);
 
     expect(ids).toContain(inativa.id);
     expect(ids).not.toContain(ativa.id);
@@ -98,19 +87,13 @@ describe('Categorias (e2e)', () => {
   it('GET /categorias/:id consulta uma categoria sem token', async () => {
     const criada = await cenario.criarCategoria(admin.token);
 
-    const resposta = await cenario
-      .http()
-      .get(`/categorias/${criada.id}`)
-      .expect(200);
+    const resposta = await cenario.http().get(`/categorias/${criada.id}`).expect(200);
 
     expect(resposta.body).toEqual(criada);
   });
 
   it('GET /categorias/:id responde 404 CATEGORIA_NAO_ENCONTRADA', async () => {
-    const resposta = await cenario
-      .http()
-      .get(`/categorias/${ID_INEXISTENTE}`)
-      .expect(404);
+    const resposta = await cenario.http().get(`/categorias/${ID_INEXISTENTE}`).expect(404);
 
     expect(resposta.body).toMatchObject({
       error: 'CATEGORIA_NAO_ENCONTRADA',
@@ -139,11 +122,7 @@ describe('Categorias (e2e)', () => {
   });
 
   it('responde 401 ao cadastrar sem token', async () => {
-    const resposta = await cenario
-      .http()
-      .post('/categorias')
-      .send({ nome: 'Sem token' })
-      .expect(401);
+    const resposta = await cenario.http().post('/categorias').send({ nome: 'Sem token' }).expect(401);
 
     expect((resposta.body as RespostaErroDto).error).toBe('UNAUTHORIZED');
   });

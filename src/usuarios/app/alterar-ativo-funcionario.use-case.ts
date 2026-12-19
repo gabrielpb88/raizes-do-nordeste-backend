@@ -10,11 +10,7 @@ import { UsuarioRepository } from '../domain/usuario.repository';
 export class AlterarAtivoFuncionarioUseCase {
   constructor(private readonly usuarios: UsuarioRepository) {}
 
-  async executar(
-    ator: UsuarioAutenticado,
-    id: number,
-    ativo: boolean,
-  ): Promise<Usuario> {
+  async executar(ator: UsuarioAutenticado, id: number, ativo: boolean): Promise<Usuario> {
     const funcionario = await this.usuarios.buscarPorId(id);
 
     if (!funcionario?.ehFuncionario()) {
@@ -22,9 +18,7 @@ export class AlterarAtivoFuncionarioUseCase {
     }
 
     if (!podeGerenciarFuncionario(ator, funcionario)) {
-      throw new AcessoNegado(
-        'Perfil sem permissão para alterar este funcionário.',
-      );
+      throw new AcessoNegado('Perfil sem permissão para alterar este funcionário.');
     }
 
     funcionario.alterarAtivo(ativo);

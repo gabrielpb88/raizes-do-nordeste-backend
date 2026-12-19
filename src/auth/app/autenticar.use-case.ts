@@ -6,8 +6,7 @@ import { UsuarioRepository } from '../../usuarios/domain/usuario.repository';
 import { CredenciaisInvalidas } from '../domain/credenciais-invalidas.error';
 import { EmissorToken, TokenEmitido } from '../domain/emissor-token';
 
-export type Credenciais =
-  { email: string; senha: string } | { matricula: string; senha: string };
+export type Credenciais = { email: string; senha: string } | { matricula: string; senha: string };
 
 @Injectable()
 export class AutenticarUseCase {
@@ -33,17 +32,13 @@ export class AutenticarUseCase {
     return this.emissorToken.emitir(usuario.paraAutenticado());
   }
 
-  private async buscarUsuario(
-    credenciais: Credenciais,
-  ): Promise<Usuario | null> {
+  private async buscarUsuario(credenciais: Credenciais): Promise<Usuario | null> {
     if ('email' in credenciais) {
       const usuario = await this.usuarios.buscarPorEmail(credenciais.email);
       return usuario?.ehFuncionario() ? null : usuario;
     }
 
-    const usuario = await this.usuarios.buscarPorMatricula(
-      credenciais.matricula,
-    );
+    const usuario = await this.usuarios.buscarPorMatricula(credenciais.matricula);
     return usuario?.ehFuncionario() ? usuario : null;
   }
 

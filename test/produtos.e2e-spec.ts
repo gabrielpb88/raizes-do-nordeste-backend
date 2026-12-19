@@ -1,8 +1,5 @@
 import { CategoriaDto } from '../src/produtos/interfaces/categoria.dto';
-import {
-  ProdutoDto,
-  ProdutosPaginadosDto,
-} from '../src/produtos/interfaces/produto.dto';
+import { ProdutoDto, ProdutosPaginadosDto } from '../src/produtos/interfaces/produto.dto';
 import { RespostaErroDto } from '../src/shared/interfaces/erros/resposta-erro.dto';
 import { Cenario, UsuarioDeTeste } from './apoio/cenario';
 
@@ -87,9 +84,7 @@ describe('Produtos (e2e)', () => {
         .send(dadosValidos({ categoriaId: ID_INEXISTENTE }))
         .expect(404);
 
-      expect((resposta.body as RespostaErroDto).error).toBe(
-        'CATEGORIA_NAO_ENCONTRADA',
-      );
+      expect((resposta.body as RespostaErroDto).error).toBe('CATEGORIA_NAO_ENCONTRADA');
     });
 
     it('responde 409 CATEGORIA_INATIVA em categoria inativa', async () => {
@@ -119,10 +114,7 @@ describe('Produtos (e2e)', () => {
     });
     await alterarAtivo(cafe.id, false);
 
-    const resposta = await cenario
-      .http()
-      .get(`/produtos?categoriaId=${outraCategoria.id}&ativo=true`)
-      .expect(200);
+    const resposta = await cenario.http().get(`/produtos?categoriaId=${outraCategoria.id}&ativo=true`).expect(200);
 
     expect(resposta.body).toMatchObject({
       itens: [cajuina],
@@ -134,19 +126,13 @@ describe('Produtos (e2e)', () => {
   it('GET /produtos/:id consulta um produto sem token', async () => {
     const criado = await cenario.criarProduto(admin.token, categoria.id);
 
-    const resposta = await cenario
-      .http()
-      .get(`/produtos/${criado.id}`)
-      .expect(200);
+    const resposta = await cenario.http().get(`/produtos/${criado.id}`).expect(200);
 
     expect(resposta.body).toEqual(criado);
   });
 
   it('GET /produtos/:id responde 404 PRODUTO_NAO_ENCONTRADO', async () => {
-    const resposta = await cenario
-      .http()
-      .get(`/produtos/${ID_INEXISTENTE}`)
-      .expect(404);
+    const resposta = await cenario.http().get(`/produtos/${ID_INEXISTENTE}`).expect(404);
 
     expect(resposta.body).toMatchObject({
       error: 'PRODUTO_NAO_ENCONTRADO',
@@ -183,9 +169,7 @@ describe('Produtos (e2e)', () => {
         .send(dadosValidos({ categoriaId: inativa.id }))
         .expect(409);
 
-      expect((resposta.body as RespostaErroDto).error).toBe(
-        'CATEGORIA_INATIVA',
-      );
+      expect((resposta.body as RespostaErroDto).error).toBe('CATEGORIA_INATIVA');
     });
   });
 
@@ -196,11 +180,7 @@ describe('Produtos (e2e)', () => {
   });
 
   it('responde 401 ao cadastrar sem token', async () => {
-    const resposta = await cenario
-      .http()
-      .post('/produtos')
-      .send(dadosValidos())
-      .expect(401);
+    const resposta = await cenario.http().post('/produtos').send(dadosValidos()).expect(401);
 
     expect((resposta.body as RespostaErroDto).error).toBe('UNAUTHORIZED');
   });

@@ -8,10 +8,7 @@ import { MatriculaJaCadastrada } from '../domain/matricula-ja-cadastrada.error';
 import { PasswordHasher } from '../domain/password-hasher';
 import { SenhaAtualIncorreta } from '../domain/senha-atual-incorreta.error';
 import { Usuario } from '../domain/usuario';
-import {
-  PaginaUsuarios,
-  UsuarioRepository,
-} from '../domain/usuario.repository';
+import { PaginaUsuarios, UsuarioRepository } from '../domain/usuario.repository';
 import { BuscarUsuarioUseCase } from './buscar-usuario.use-case';
 import { CadastrarClienteUseCase } from './cadastrar-cliente.use-case';
 import { CadastrarFuncionarioUseCase } from './cadastrar-funcionario.use-case';
@@ -28,18 +25,12 @@ class UsuarioRepositoryEmMemoria extends UsuarioRepository {
 
   buscarPorEmail(email: string): Promise<Usuario | null> {
     return Promise.resolve(
-      [...this.registros.values()].find(
-        (usuario) => usuario.email === email.trim().toLowerCase(),
-      ) ?? null,
+      [...this.registros.values()].find((usuario) => usuario.email === email.trim().toLowerCase()) ?? null,
     );
   }
 
   buscarPorMatricula(matricula: string): Promise<Usuario | null> {
-    return Promise.resolve(
-      [...this.registros.values()].find(
-        (usuario) => usuario.matricula === matricula,
-      ) ?? null,
-    );
+    return Promise.resolve([...this.registros.values()].find((usuario) => usuario.matricula === matricula) ?? null);
   }
 
   listarFuncionarios(): Promise<PaginaUsuarios> {
@@ -48,10 +39,7 @@ class UsuarioRepositoryEmMemoria extends UsuarioRepository {
 
   salvar(usuario: Usuario): Promise<Usuario> {
     const conflitoMatricula = [...this.registros.values()].some(
-      (outro) =>
-        outro.id !== usuario.id &&
-        usuario.matricula !== null &&
-        outro.matricula === usuario.matricula,
+      (outro) => outro.id !== usuario.id && usuario.matricula !== null && outro.matricula === usuario.matricula,
     );
 
     if (conflitoMatricula) {
@@ -173,10 +161,7 @@ describe('Casos de uso de usuários', () => {
     };
 
     it('GERENTE cadastra ATENDENTE na própria unidade com a matrícula gerada', async () => {
-      const funcionario = await cadastrarFuncionario(['0042']).executar(
-        gerenteRecife,
-        atendente,
-      );
+      const funcionario = await cadastrarFuncionario(['0042']).executar(gerenteRecife, atendente);
 
       expect(funcionario).toMatchObject({
         matricula: '0042',
@@ -230,48 +215,26 @@ describe('Casos de uso de usuários', () => {
     });
 
     it('troca a própria senha quando a senha atual confere', async () => {
-      const trocar = new TrocarPropriaSenhaUseCase(
-        repositorio,
-        buscarUsuario,
-        hasher,
-      );
+      const trocar = new TrocarPropriaSenhaUseCase(repositorio, buscarUsuario, hasher);
 
-      await trocar.executar(
-        atendente.paraAutenticado(),
-        'Inicial@2026',
-        'Nova@2026',
-      );
+      await trocar.executar(atendente.paraAutenticado(), 'Inicial@2026', 'Nova@2026');
 
-      expect((await buscarUsuario.executar(atendente.id!)).senhaHash).toBe(
-        'hash:Nova@2026',
-      );
+      expect((await buscarUsuario.executar(atendente.id!)).senhaHash).toBe('hash:Nova@2026');
     });
 
     it('recusa a troca com SenhaAtualIncorreta', async () => {
-      const trocar = new TrocarPropriaSenhaUseCase(
-        repositorio,
-        buscarUsuario,
-        hasher,
-      );
+      const trocar = new TrocarPropriaSenhaUseCase(repositorio, buscarUsuario, hasher);
 
-      await expect(
-        trocar.executar(cliente.paraAutenticado(), 'errada', 'Nova@2026'),
-      ).rejects.toBeInstanceOf(SenhaAtualIncorreta);
-      expect((await buscarUsuario.executar(cliente.id!)).senhaHash).toBe(
-        'hash:Cuscuz@2026',
+      await expect(trocar.executar(cliente.paraAutenticado(), 'errada', 'Nova@2026')).rejects.toBeInstanceOf(
+        SenhaAtualIncorreta,
       );
+      expect((await buscarUsuario.executar(cliente.id!)).senhaHash).toBe('hash:Cuscuz@2026');
     });
 
     it('GERENTE não redefine a senha de um cliente', async () => {
-      const redefinir = new RedefinirSenhaUseCase(
-        repositorio,
-        buscarUsuario,
-        hasher,
-      );
+      const redefinir = new RedefinirSenhaUseCase(repositorio, buscarUsuario, hasher);
 
-      await expect(
-        redefinir.executar(gerenteRecife, cliente.id!, 'Nova@2026'),
-      ).rejects.toBeInstanceOf(AcessoNegado);
+      await expect(redefinir.executar(gerenteRecife, cliente.id!, 'Nova@2026')).rejects.toBeInstanceOf(AcessoNegado);
     });
   });
 });

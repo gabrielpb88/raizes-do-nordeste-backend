@@ -22,14 +22,10 @@ const gerente: UsuarioAutenticado = { id: 1, perfil: 'GERENTE', unidadeId: 3 };
 
 describe('RolesGuard', () => {
   it('libera o perfil permitido', () => {
-    expect(guarda(['ADMIN', 'GERENTE']).canActivate(contexto(gerente))).toBe(
-      true,
-    );
+    expect(guarda(['ADMIN', 'GERENTE']).canActivate(contexto(gerente))).toBe(true);
   });
 
   it('recusa com 403 o perfil não permitido', () => {
-    expect(() => guarda(['ADMIN']).canActivate(contexto(gerente))).toThrow(
-      ForbiddenException,
-    );
+    expect(() => guarda(['ADMIN']).canActivate(contexto(gerente))).toThrow(ForbiddenException);
   });
 });

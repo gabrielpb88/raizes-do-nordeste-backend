@@ -6,11 +6,7 @@ import { violouUnicidade } from '../../shared/infra/prisma/violou-unicidade';
 import { EmailJaCadastrado } from '../domain/email-ja-cadastrado.error';
 import { MatriculaJaCadastrada } from '../domain/matricula-ja-cadastrada.error';
 import { normalizarEmail, Usuario } from '../domain/usuario';
-import {
-  FiltroFuncionarios,
-  PaginaUsuarios,
-  UsuarioRepository,
-} from '../domain/usuario.repository';
+import { FiltroFuncionarios, PaginaUsuarios, UsuarioRepository } from '../domain/usuario.repository';
 import { toDomain, toPersistence } from './usuario.mapper';
 
 @Injectable()
@@ -43,10 +39,7 @@ export class PrismaUsuarioRepository extends UsuarioRepository {
     return registro ? toDomain(registro) : null;
   }
 
-  async listarFuncionarios(
-    filtro: FiltroFuncionarios,
-    paginacao: Paginacao,
-  ): Promise<PaginaUsuarios> {
+  async listarFuncionarios(filtro: FiltroFuncionarios, paginacao: Paginacao): Promise<PaginaUsuarios> {
     const where: Prisma.UsuarioWhereInput = {
       perfil: { in: [...filtro.perfis] },
       unidadeId: filtro.unidadeId,

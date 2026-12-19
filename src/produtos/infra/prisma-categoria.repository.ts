@@ -5,11 +5,7 @@ import { PrismaService } from '../../shared/infra/prisma/prisma.service';
 import { violouUnicidade } from '../../shared/infra/prisma/violou-unicidade';
 import { Categoria } from '../domain/categoria';
 import { CategoriaJaCadastrada } from '../domain/categoria-ja-cadastrada.error';
-import {
-  CategoriaRepository,
-  FiltroCategorias,
-  PaginaCategorias,
-} from '../domain/categoria.repository';
+import { CategoriaRepository, FiltroCategorias, PaginaCategorias } from '../domain/categoria.repository';
 import { toDomain, toPersistence } from './categoria.mapper';
 
 @Injectable()
@@ -26,10 +22,7 @@ export class PrismaCategoriaRepository extends CategoriaRepository {
     return registro ? toDomain(registro) : null;
   }
 
-  async listar(
-    filtro: FiltroCategorias,
-    paginacao: Paginacao,
-  ): Promise<PaginaCategorias> {
+  async listar(filtro: FiltroCategorias, paginacao: Paginacao): Promise<PaginaCategorias> {
     const where: Prisma.CategoriaWhereInput = { ativo: filtro.ativo };
 
     const [registros, total] = await Promise.all([

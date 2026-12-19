@@ -1,13 +1,4 @@
-import {
-  Body,
-  Controller,
-  Get,
-  HttpCode,
-  HttpStatus,
-  Param,
-  Patch,
-  Post,
-} from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, Patch, Post } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiConflictResponse,
@@ -49,8 +40,7 @@ export class UsuariosController {
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
     summary: 'Cadastra um cliente',
-    description:
-      'Rota pública (RF01). Coleta só nome, e-mail e senha; o CPF fica para a adesão à fidelidade.',
+    description: 'Rota pública (RF01). Coleta só nome, e-mail e senha; o CPF fica para a adesão à fidelidade.',
   })
   @ApiCreatedResponse({ type: UsuarioDto })
   @ApiUnprocessableEntityResponse({
@@ -76,9 +66,7 @@ export class UsuariosController {
     description: 'Qualquer perfil autenticado.',
   })
   @ApiOkResponse({ type: UsuarioDto })
-  async consultarProprio(
-    @UsuarioLogado() usuario: UsuarioAutenticado,
-  ): Promise<UsuarioDto> {
+  async consultarProprio(@UsuarioLogado() usuario: UsuarioAutenticado): Promise<UsuarioDto> {
     return UsuarioDto.deUsuario(await this.buscarUsuario.executar(usuario.id));
   }
 
@@ -95,15 +83,8 @@ export class UsuariosController {
     type: RespostaErroDto,
     description: 'Dados da requisição inválidos (VALIDATION_ERROR)',
   })
-  async trocarSenha(
-    @UsuarioLogado() usuario: UsuarioAutenticado,
-    @Body() dados: TrocarPropriaSenhaDto,
-  ): Promise<void> {
-    await this.trocarPropriaSenha.executar(
-      usuario,
-      dados.senhaAtual,
-      dados.novaSenha,
-    );
+  async trocarSenha(@UsuarioLogado() usuario: UsuarioAutenticado, @Body() dados: TrocarPropriaSenhaDto): Promise<void> {
+    await this.trocarPropriaSenha.executar(usuario, dados.senhaAtual, dados.novaSenha);
   }
 
   @Patch(':id/senha')

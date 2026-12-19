@@ -45,10 +45,8 @@ const atendenteInativo = Usuario.restaurar({
 const usuarios = [cliente, gerente, atendenteInativo];
 
 const repositorio = {
-  buscarPorEmail: (email: string) =>
-    Promise.resolve(usuarios.find((u) => u.email === email) ?? null),
-  buscarPorMatricula: (matricula: string) =>
-    Promise.resolve(usuarios.find((u) => u.matricula === matricula) ?? null),
+  buscarPorEmail: (email: string) => Promise.resolve(usuarios.find((u) => u.email === email) ?? null),
+  buscarPorMatricula: (matricula: string) => Promise.resolve(usuarios.find((u) => u.matricula === matricula) ?? null),
 } as UsuarioRepository;
 
 class EmissorTokenFalso extends EmissorToken {
@@ -60,29 +58,23 @@ class EmissorTokenFalso extends EmissorToken {
   }
 }
 
-const credenciaisRecusadas: { descricao: string; credenciais: Credenciais }[] =
-  [
-    {
-      descricao: 'senha errada',
-      credenciais: { email: 'maria@email.com.br', senha: 'errada' },
-    },
-    {
-      descricao: 'funcionário inativo',
-      credenciais: { matricula: '1002', senha: 'Raizes@Nordeste' },
-    },
-  ];
+const credenciaisRecusadas: { descricao: string; credenciais: Credenciais }[] = [
+  {
+    descricao: 'senha errada',
+    credenciais: { email: 'maria@email.com.br', senha: 'errada' },
+  },
+  {
+    descricao: 'funcionário inativo',
+    credenciais: { matricula: '1002', senha: 'Raizes@Nordeste' },
+  },
+];
 
 describe('AutenticarUseCase', () => {
   const hasher: PasswordHasher = {
     hash: (senha: string) => Promise.resolve(`ficticio:${senha}`),
-    verify: (senha: string, hash: string) =>
-      Promise.resolve(hash === `hash:${senha}`),
+    verify: (senha: string, hash: string) => Promise.resolve(hash === `hash:${senha}`),
   };
-  const autenticar = new AutenticarUseCase(
-    repositorio,
-    hasher,
-    new EmissorTokenFalso(),
-  );
+  const autenticar = new AutenticarUseCase(repositorio, hasher, new EmissorTokenFalso());
 
   it('autentica cliente por e-mail', async () => {
     await expect(
@@ -97,16 +89,14 @@ describe('AutenticarUseCase', () => {
   });
 
   it('autentica funcionário por matrícula, com a unidade no token', async () => {
-    await expect(
-      autenticar.executar({ matricula: '1001', senha: 'Raizes@Nordeste' }),
-    ).resolves.toMatchObject({ token: 'token-2-GERENTE-7' });
+    await expect(autenticar.executar({ matricula: '1001', senha: 'Raizes@Nordeste' })).resolves.toMatchObject({
+      token: 'token-2-GERENTE-7',
+    });
   });
 
   for (const { descricao, credenciais } of credenciaisRecusadas) {
     it(`recusa com CredenciaisInvalidas: ${descricao}`, async () => {
-      await expect(autenticar.executar(credenciais)).rejects.toBeInstanceOf(
-        CredenciaisInvalidas,
-      );
+      await expect(autenticar.executar(credenciais)).rejects.toBeInstanceOf(CredenciaisInvalidas);
     });
   }
 });

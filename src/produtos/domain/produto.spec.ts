@@ -16,8 +16,6 @@ describe('Produto', () => {
   });
 
   it('recusa preço zero', () => {
-    expect(() => Produto.criar({ ...cuscuz, precoEmCentavos: 0 })).toThrow(
-      PrecoInvalido,
-    );
+    expect(() => Produto.criar({ ...cuscuz, precoEmCentavos: 0 })).toThrow(PrecoInvalido);
   });
 });

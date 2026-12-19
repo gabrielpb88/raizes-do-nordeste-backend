@@ -1,15 +1,4 @@
-import {
-  Body,
-  Controller,
-  Get,
-  HttpCode,
-  HttpStatus,
-  Param,
-  Patch,
-  Post,
-  Put,
-  Query,
-} from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, Patch, Post, Put, Query } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiCreatedResponse,
@@ -55,13 +44,10 @@ export class UnidadesController {
   @Publica()
   @ApiOperation({
     summary: 'Lista as unidades da rede',
-    description:
-      'Rota pública, paginada e com filtros opcionais por situação e cidade.',
+    description: 'Rota pública, paginada e com filtros opcionais por situação e cidade.',
   })
   @ApiOkResponse({ type: UnidadesPaginadasDto })
-  async listar(
-    @Query() consulta: ListarUnidadesDto,
-  ): Promise<UnidadesPaginadasDto> {
+  async listar(@Query() consulta: ListarUnidadesDto): Promise<UnidadesPaginadasDto> {
     const resultado = await this.listarUnidades.executar(
       { situacao: consulta.situacao, cidade: consulta.cidade },
       consulta.paraPaginacao(),
@@ -109,8 +95,7 @@ export class UnidadesController {
   @Autenticado('ADMIN')
   @ApiOperation({
     summary: 'Substitui os dados cadastrais de uma unidade',
-    description:
-      'Somente ADMIN. Todos os campos são obrigatórios. A situação não é alterada por esta rota.',
+    description: 'Somente ADMIN. Todos os campos são obrigatórios. A situação não é alterada por esta rota.',
   })
   @ApiParam({ name: 'id', type: Number, example: 1 })
   @ApiOkResponse({ type: UnidadeDto })
@@ -122,13 +107,8 @@ export class UnidadesController {
     type: RespostaErroDto,
     description: 'Unidade não encontrada (UNIDADE_NAO_ENCONTRADA)',
   })
-  async substituir(
-    @Param('id', ParseIdPipe) id: number,
-    @Body() dados: DadosUnidadeDto,
-  ): Promise<UnidadeDto> {
-    return UnidadeDto.deUnidade(
-      await this.substituirUnidade.executar(id, dados),
-    );
+  async substituir(@Param('id', ParseIdPipe) id: number, @Body() dados: DadosUnidadeDto): Promise<UnidadeDto> {
+    return UnidadeDto.deUnidade(await this.substituirUnidade.executar(id, dados));
   }
 
   @Patch(':id/situacao')
@@ -153,8 +133,6 @@ export class UnidadesController {
     @Param('id', ParseIdPipe) id: number,
     @Body() dados: AlterarSituacaoUnidadeDto,
   ): Promise<UnidadeDto> {
-    return UnidadeDto.deUnidade(
-      await this.alterarSituacaoUnidade.executar(usuario, id, dados.situacao),
-    );
+    return UnidadeDto.deUnidade(await this.alterarSituacaoUnidade.executar(usuario, id, dados.situacao));
   }
 }

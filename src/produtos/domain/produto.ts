@@ -33,12 +33,7 @@ export class Produto {
     return new Produto({ ...dados }, true);
   }
 
-  static restaurar({
-    id,
-    ativo,
-    criadoEm,
-    ...dados
-  }: PropriedadesProduto): Produto {
+  static restaurar({ id, ativo, criadoEm, ...dados }: PropriedadesProduto): Produto {
     return new Produto(dados, ativo, id, criadoEm);
   }
 

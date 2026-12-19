@@ -1,7 +1,4 @@
-import {
-  decimalParaCentavos,
-  centavosParaDecimal,
-} from '../../shared/infra/prisma/decimal';
+import { decimalParaCentavos, centavosParaDecimal } from '../../shared/infra/prisma/decimal';
 import { Produto as RegistroProduto } from '../../shared/infra/prisma/gerado/client';
 import { Produto } from '../domain/produto';
 

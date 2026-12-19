@@ -13,11 +13,7 @@ export class TrocarPropriaSenhaUseCase {
     private readonly passwordHasher: PasswordHasher,
   ) {}
 
-  async executar(
-    ator: UsuarioAutenticado,
-    senhaAtual: string,
-    novaSenha: string,
-  ): Promise<void> {
+  async executar(ator: UsuarioAutenticado, senhaAtual: string, novaSenha: string): Promise<void> {
     const usuario = await this.buscarUsuario.executar(ator.id);
 
     if (!(await this.passwordHasher.verify(senhaAtual, usuario.senhaHash))) {

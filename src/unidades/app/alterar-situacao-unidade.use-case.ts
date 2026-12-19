@@ -12,11 +12,7 @@ export class AlterarSituacaoUnidadeUseCase {
     private readonly buscarUnidade: BuscarUnidadeUseCase,
   ) {}
 
-  async executar(
-    ator: UsuarioAutenticado,
-    id: number,
-    situacao: SituacaoUnidade,
-  ): Promise<Unidade> {
+  async executar(ator: UsuarioAutenticado, id: number, situacao: SituacaoUnidade): Promise<Unidade> {
     garantirPermissaoParaAlterarSituacao(ator, id);
     const unidade = await this.buscarUnidade.executar(id);
     unidade.alterarSituacao(situacao);

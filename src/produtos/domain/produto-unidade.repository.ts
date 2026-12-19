@@ -12,16 +12,9 @@ export interface PaginaCardapio {
 }
 
 export abstract class ProdutoUnidadeRepository {
-  abstract buscar(
-    unidadeId: number,
-    produtoId: number,
-  ): Promise<ProdutoUnidade | null>;
+  abstract buscar(unidadeId: number, produtoId: number): Promise<ProdutoUnidade | null>;
 
   abstract salvar(produtoUnidade: ProdutoUnidade): Promise<ProdutoUnidade>;
 
-  abstract listarCardapio(
-    unidadeId: number,
-    filtro: FiltroCardapio,
-    paginacao: Paginacao,
-  ): Promise<PaginaCardapio>;
+  abstract listarCardapio(unidadeId: number, filtro: FiltroCardapio, paginacao: Paginacao): Promise<PaginaCardapio>;
 }

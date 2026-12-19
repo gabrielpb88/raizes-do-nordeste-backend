@@ -29,24 +29,15 @@ export class CadastrarFuncionarioUseCase {
     private readonly geradorMatricula: GeradorMatricula,
   ) {}
 
-  async executar(
-    ator: UsuarioAutenticado,
-    dados: DadosCadastroFuncionario,
-  ): Promise<Usuario> {
+  async executar(ator: UsuarioAutenticado, dados: DadosCadastroFuncionario): Promise<Usuario> {
     if (!podeGerenciarFuncionario(ator, dados)) {
-      throw new AcessoNegado(
-        'Perfil sem permissão para cadastrar este funcionário nesta unidade.',
-      );
+      throw new AcessoNegado('Perfil sem permissão para cadastrar este funcionário nesta unidade.');
     }
 
     await this.buscarUnidade.executar(dados.unidadeId);
     const senhaHash = await this.passwordHasher.hash(dados.senha);
 
-    for (
-      let tentativa = 0;
-      tentativa < TENTATIVAS_GERAR_MATRICULA;
-      tentativa++
-    ) {
+    for (let tentativa = 0; tentativa < TENTATIVAS_GERAR_MATRICULA; tentativa++) {
       const funcionario = Usuario.criarFuncionario({
         nome: dados.nome,
         perfil: dados.perfil,

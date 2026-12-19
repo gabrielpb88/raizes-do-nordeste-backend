@@ -1,15 +1,4 @@
-import {
-  Body,
-  Controller,
-  Get,
-  HttpCode,
-  HttpStatus,
-  Param,
-  Patch,
-  Post,
-  Put,
-  Query,
-} from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, Patch, Post, Put, Query } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiConflictResponse,
@@ -42,8 +31,7 @@ const CATEGORIA_NAO_ENCONTRADA = {
 
 const NOME_REPETIDO = {
   type: RespostaErroDto,
-  description:
-    'Já existe uma categoria com esse nome (CATEGORIA_JA_CADASTRADA)',
+  description: 'Já existe uma categoria com esse nome (CATEGORIA_JA_CADASTRADA)',
 };
 
 const JSON_INVALIDO = {
@@ -73,19 +61,12 @@ export class CategoriasController {
     description: 'Rota pública, paginada e com filtro opcional por ativo.',
   })
   @ApiOkResponse({ type: CategoriasPaginadasDto })
-  async listar(
-    @Query() consulta: ListarCategoriasDto,
-  ): Promise<CategoriasPaginadasDto> {
-    const resultado = await this.listarCategorias.executar(
-      { ativo: consulta.ativo },
-      consulta.paraPaginacao(),
-    );
+  async listar(@Query() consulta: ListarCategoriasDto): Promise<CategoriasPaginadasDto> {
+    const resultado = await this.listarCategorias.executar({ ativo: consulta.ativo }, consulta.paraPaginacao());
 
     return {
       ...resultado,
-      itens: resultado.itens.map((categoria) =>
-        CategoriaDto.deCategoria(categoria),
-      ),
+      itens: resultado.itens.map((categoria) => CategoriaDto.deCategoria(categoria)),
     };
   }
 
@@ -113,30 +94,22 @@ export class CategoriasController {
   @ApiBadRequestResponse(JSON_INVALIDO)
   @ApiConflictResponse(NOME_REPETIDO)
   async criar(@Body() dados: DadosCategoriaDto): Promise<CategoriaDto> {
-    return CategoriaDto.deCategoria(
-      await this.criarCategoria.executar(dados.nome),
-    );
+    return CategoriaDto.deCategoria(await this.criarCategoria.executar(dados.nome));
   }
 
   @Put(':id')
   @Autenticado('ADMIN')
   @ApiOperation({
     summary: 'Substitui o nome de uma categoria',
-    description:
-      'Somente ADMIN. A situação ativa não é alterada por esta rota.',
+    description: 'Somente ADMIN. A situação ativa não é alterada por esta rota.',
   })
   @ApiParam({ name: 'id', type: Number, example: 1 })
   @ApiOkResponse({ type: CategoriaDto })
   @ApiBadRequestResponse(JSON_INVALIDO)
   @ApiNotFoundResponse(CATEGORIA_NAO_ENCONTRADA)
   @ApiConflictResponse(NOME_REPETIDO)
-  async substituir(
-    @Param('id', ParseIdPipe) id: number,
-    @Body() dados: DadosCategoriaDto,
-  ): Promise<CategoriaDto> {
-    return CategoriaDto.deCategoria(
-      await this.substituirCategoria.executar(id, dados.nome),
-    );
+  async substituir(@Param('id', ParseIdPipe) id: number, @Body() dados: DadosCategoriaDto): Promise<CategoriaDto> {
+    return CategoriaDto.deCategoria(await this.substituirCategoria.executar(id, dados.nome));
   }
 
   @Patch(':id/ativo')
@@ -150,12 +123,7 @@ export class CategoriasController {
   @ApiOkResponse({ type: CategoriaDto })
   @ApiBadRequestResponse(JSON_INVALIDO)
   @ApiNotFoundResponse(CATEGORIA_NAO_ENCONTRADA)
-  async alterarAtivo(
-    @Param('id', ParseIdPipe) id: number,
-    @Body() dados: AlterarAtivoDto,
-  ): Promise<CategoriaDto> {
-    return CategoriaDto.deCategoria(
-      await this.alterarAtivoCategoria.executar(id, dados.ativo),
-    );
+  async alterarAtivo(@Param('id', ParseIdPipe) id: number, @Body() dados: AlterarAtivoDto): Promise<CategoriaDto> {
+    return CategoriaDto.deCategoria(await this.alterarAtivoCategoria.executar(id, dados.ativo));
   }
 }

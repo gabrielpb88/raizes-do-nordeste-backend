@@ -30,9 +30,7 @@ describe('Autenticação (e2e)', () => {
       expect(corpo.tipo).toBe('Bearer');
       expect(new Date(corpo.expiraEm).getTime()).toBeGreaterThan(Date.now());
 
-      const payload = cenario.app
-        .get(JwtService)
-        .decode<Record<string, unknown>>(corpo.token);
+      const payload = cenario.app.get(JwtService).decode<Record<string, unknown>>(corpo.token);
       expect(payload).toMatchObject({
         sub: admin.id,
         perfil: 'ADMIN',
@@ -46,9 +44,7 @@ describe('Autenticação (e2e)', () => {
         senha: SENHA_TESTE,
       });
 
-      const payload = cenario.app
-        .get(JwtService)
-        .decode<Record<string, unknown>>(token);
+      const payload = cenario.app.get(JwtService).decode<Record<string, unknown>>(token);
       expect(payload).toMatchObject({ perfil: 'GERENTE', unidadeId });
     });
 
@@ -66,11 +62,7 @@ describe('Autenticação (e2e)', () => {
     });
 
     it('responde 422 sem email nem matricula', async () => {
-      const resposta = await cenario
-        .http()
-        .post('/auth/login')
-        .send({ senha: SENHA_TESTE })
-        .expect(422);
+      const resposta = await cenario.http().post('/auth/login').send({ senha: SENHA_TESTE }).expect(422);
 
       expect((resposta.body as RespostaErroDto).details).toEqual([
         { field: 'email', issue: 'informe email ou matricula' },
@@ -131,11 +123,7 @@ describe('Autenticação (e2e)', () => {
 
   describe('funcionário desativado', () => {
     it('perde o acesso: o token antigo e o login passam a responder 401', async () => {
-      const atendente = await cenario.criarFuncionario(
-        admin.token,
-        'ATENDENTE',
-        unidadeId,
-      );
+      const atendente = await cenario.criarFuncionario(admin.token, 'ATENDENTE', unidadeId);
 
       await cenario
         .http()
@@ -144,19 +132,13 @@ describe('Autenticação (e2e)', () => {
         .send({ ativo: false })
         .expect(200);
 
-      await cenario
-        .http()
-        .get('/usuarios/me')
-        .auth(atendente.token, { type: 'bearer' })
-        .expect(401);
+      await cenario.http().get('/usuarios/me').auth(atendente.token, { type: 'bearer' }).expect(401);
       const login = await cenario
         .http()
         .post('/auth/login')
         .send({ matricula: atendente.matricula, senha: SENHA_TESTE })
         .expect(401);
-      expect((login.body as RespostaErroDto).error).toBe(
-        'CREDENCIAIS_INVALIDAS',
-      );
+      expect((login.body as RespostaErroDto).error).toBe('CREDENCIAIS_INVALIDAS');
     });
   });
 });

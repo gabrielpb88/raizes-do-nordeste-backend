@@ -25,8 +25,7 @@ export class AlterarAtivoProdutoNaUnidadeUseCase {
     await this.buscarProduto.executar(produtoId);
 
     const produtoUnidade =
-      (await this.produtosNaUnidade.buscar(unidadeId, produtoId)) ??
-      ProdutoUnidade.criar(unidadeId, produtoId);
+      (await this.produtosNaUnidade.buscar(unidadeId, produtoId)) ?? ProdutoUnidade.criar(unidadeId, produtoId);
     produtoUnidade.alterarAtivo(ativo);
 
     return this.produtosNaUnidade.salvar(produtoUnidade);

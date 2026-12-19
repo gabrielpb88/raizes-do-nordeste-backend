@@ -1,14 +1,6 @@
 import 'reflect-metadata';
 import { plainToInstance } from 'class-transformer';
-import {
-  IsInt,
-  IsString,
-  Matches,
-  Max,
-  Min,
-  MinLength,
-  validateSync,
-} from 'class-validator';
+import { IsInt, IsString, Matches, Max, Min, MinLength, validateSync } from 'class-validator';
 
 /**
  * Variáveis de ambiente usadas pela API. Elas são validadas na inicialização,
@@ -34,8 +26,7 @@ export class VariaveisAmbiente {
 
   @IsString()
   @Matches(/^\d+[smhd]?$/, {
-    message:
-      'JWT_EXPIRES_IN deve ser um número de segundos ou terminar em s, m, h ou d (ex.: 1h)',
+    message: 'JWT_EXPIRES_IN deve ser um número de segundos ou terminar em s, m, h ou d (ex.: 1h)',
   })
   JWT_EXPIRES_IN!: string;
 
@@ -44,9 +35,7 @@ export class VariaveisAmbiente {
   PAGAMENTO_TEMPO_LIMITE_MS!: number;
 }
 
-export function validarVariaveisAmbiente(
-  configuracao: Record<string, unknown>,
-): VariaveisAmbiente {
+export function validarVariaveisAmbiente(configuracao: Record<string, unknown>): VariaveisAmbiente {
   const variaveis = plainToInstance(VariaveisAmbiente, configuracao, {
     enableImplicitConversion: true,
   });

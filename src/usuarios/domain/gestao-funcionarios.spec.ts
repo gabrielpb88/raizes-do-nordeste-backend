@@ -1,15 +1,8 @@
 import { Perfil } from '../../shared/domain/perfil';
 import { UsuarioAutenticado } from '../../shared/domain/usuario-autenticado';
-import {
-  AlvoGestao,
-  podeGerenciarFuncionario,
-  podeRedefinirSenha,
-} from './gestao-funcionarios';
+import { AlvoGestao, podeGerenciarFuncionario, podeRedefinirSenha } from './gestao-funcionarios';
 
-const ator = (
-  perfil: Perfil,
-  unidadeId: number | null,
-): UsuarioAutenticado => ({ id: 1, perfil, unidadeId });
+const ator = (perfil: Perfil, unidadeId: number | null): UsuarioAutenticado => ({ id: 1, perfil, unidadeId });
 
 const casosDeGestao: {
   ator: UsuarioAutenticado;

@@ -1,12 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import {
-  IsNotEmpty,
-  IsNumber,
-  IsString,
-  Max,
-  MaxLength,
-  Min,
-} from 'class-validator';
+import { IsNotEmpty, IsNumber, IsString, Max, MaxLength, Min } from 'class-validator';
 import { reaisParaCentavos } from '../../shared/domain/dinheiro';
 import { IdObrigatorio } from '../../shared/interfaces/validacao/id.decorator';
 import { Trim } from '../../shared/interfaces/validacao/transforms';

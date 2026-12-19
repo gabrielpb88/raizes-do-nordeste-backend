@@ -8,12 +8,8 @@ import { Prisma, PrismaClient } from './gerado/client';
 export type TransactionClient = Prisma.TransactionClient;
 
 @Injectable()
-export class PrismaService
-  extends PrismaClient
-  implements OnModuleInit, OnModuleDestroy
-{
-  private readonly currentTransaction =
-    new AsyncLocalStorage<TransactionClient>();
+export class PrismaService extends PrismaClient implements OnModuleInit, OnModuleDestroy {
+  private readonly currentTransaction = new AsyncLocalStorage<TransactionClient>();
 
   private readonly rootClient: TransactionClient = this;
 
@@ -42,8 +38,6 @@ export class PrismaService
       return trabalho();
     }
 
-    return this.$transaction((transacao) =>
-      this.currentTransaction.run(transacao, trabalho),
-    );
+    return this.$transaction((transacao) => this.currentTransaction.run(transacao, trabalho));
   }
 }

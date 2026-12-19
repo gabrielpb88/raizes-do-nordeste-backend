@@ -5,11 +5,7 @@ import { GlobalExceptionFilter } from './global-exception.filter';
 
 class EstoqueInsuficiente extends ErroDominio {
   constructor() {
-    super(
-      'ESTOQUE_INSUFICIENTE',
-      'Estoque insuficiente para o produto.',
-      'CONFLITO',
-    );
+    super('ESTOQUE_INSUFICIENTE', 'Estoque insuficiente para o produto.', 'CONFLITO');
   }
 }
 
@@ -54,10 +50,7 @@ describe('GlobalExceptionFilter', () => {
   });
 
   it('converte erro de domínio usando o código e o tipo dele', () => {
-    const { status, corpo } = executarFiltro(
-      new EstoqueInsuficiente(),
-      '5f0c2a52-3a8e-4b7e-9d0f-6a1d2b3c4d5e',
-    );
+    const { status, corpo } = executarFiltro(new EstoqueInsuficiente(), '5f0c2a52-3a8e-4b7e-9d0f-6a1d2b3c4d5e');
 
     expect(status).toBe(409);
     expect(corpo).toEqual({
@@ -71,9 +64,7 @@ describe('GlobalExceptionFilter', () => {
   });
 
   it('mantém a mensagem personalizada de uma HttpException', () => {
-    const { corpo } = executarFiltro(
-      new NotFoundException('Unidade 7 não encontrada.'),
-    );
+    const { corpo } = executarFiltro(new NotFoundException('Unidade 7 não encontrada.'));
 
     expect(corpo).toMatchObject({
       error: 'NOT_FOUND',
@@ -96,9 +87,7 @@ describe('GlobalExceptionFilter', () => {
   });
 
   it('esconde os detalhes de erros inesperados', () => {
-    const { status, corpo } = executarFiltro(
-      new Error('database password: secret'),
-    );
+    const { status, corpo } = executarFiltro(new Error('database password: secret'));
 
     expect(status).toBe(500);
     expect(corpo).toMatchObject({

@@ -1,10 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsNotEmpty, IsString } from 'class-validator';
-import {
-  SenhaValida,
-  TAMANHO_MAXIMO_SENHA,
-  TAMANHO_MINIMO_SENHA,
-} from './senha.decorator';
+import { SenhaValida, TAMANHO_MAXIMO_SENHA, TAMANHO_MINIMO_SENHA } from './senha.decorator';
 
 export class RedefinirSenhaDto {
   @ApiProperty({

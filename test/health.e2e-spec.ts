@@ -21,9 +21,7 @@ describe('GET /health (e2e)', () => {
   });
 
   it('responds 200 with status ok', async () => {
-    const response = await request(app.getHttpServer())
-      .get('/health')
-      .expect(200);
+    const response = await request(app.getHttpServer()).get('/health').expect(200);
 
     expect(response.body).toMatchObject({ status: 'ok' });
   });

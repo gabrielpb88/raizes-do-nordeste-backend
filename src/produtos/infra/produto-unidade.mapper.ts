@@ -1,8 +1,5 @@
 import { decimalParaCentavos } from '../../shared/infra/prisma/decimal';
-import {
-  Prisma,
-  ProdutoUnidade as RegistroProdutoUnidade,
-} from '../../shared/infra/prisma/gerado/client';
+import { Prisma, ProdutoUnidade as RegistroProdutoUnidade } from '../../shared/infra/prisma/gerado/client';
 import { ItemCardapio } from '../domain/item-cardapio';
 import { ProdutoUnidade } from '../domain/produto-unidade';
 

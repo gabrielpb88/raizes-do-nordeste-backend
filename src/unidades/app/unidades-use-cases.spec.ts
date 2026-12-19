@@ -2,10 +2,7 @@ import { AcessoNegado } from '../../shared/domain/acesso-negado.error';
 import { UsuarioAutenticado } from '../../shared/domain/usuario-autenticado';
 import { DadosCadastraisUnidade, Unidade } from '../domain/unidade';
 import { UnidadeNaoEncontrada } from '../domain/unidade-nao-encontrada.error';
-import {
-  PaginaUnidades,
-  UnidadeRepository,
-} from '../domain/unidade.repository';
+import { PaginaUnidades, UnidadeRepository } from '../domain/unidade.repository';
 import { AlterarSituacaoUnidadeUseCase } from './alterar-situacao-unidade.use-case';
 import { BuscarUnidadeUseCase } from './buscar-unidade.use-case';
 import { CriarUnidadeUseCase } from './criar-unidade.use-case';
@@ -79,9 +76,7 @@ describe('Casos de uso de unidades', () => {
   });
 
   it('lança UnidadeNaoEncontrada para id inexistente', async () => {
-    await expect(
-      alterarSituacao.executar(admin, 99, 'ABERTA'),
-    ).rejects.toBeInstanceOf(UnidadeNaoEncontrada);
+    await expect(alterarSituacao.executar(admin, 99, 'ABERTA')).rejects.toBeInstanceOf(UnidadeNaoEncontrada);
   });
 
   it('permite ao GERENTE abrir e fechar só a própria unidade (RN12)', async () => {
@@ -93,12 +88,10 @@ describe('Casos de uso de unidades', () => {
       unidadeId: propria.id!,
     };
 
-    await expect(
-      alterarSituacao.executar(gerente, propria.id!, 'ABERTA'),
-    ).resolves.toMatchObject({ situacao: 'ABERTA' });
-    await expect(
-      alterarSituacao.executar(gerente, outra.id!, 'ABERTA'),
-    ).rejects.toBeInstanceOf(AcessoNegado);
+    await expect(alterarSituacao.executar(gerente, propria.id!, 'ABERTA')).resolves.toMatchObject({
+      situacao: 'ABERTA',
+    });
+    await expect(alterarSituacao.executar(gerente, outra.id!, 'ABERTA')).rejects.toBeInstanceOf(AcessoNegado);
     expect((await buscar.executar(outra.id!)).situacao).toBe('FECHADA');
   });
 
@@ -110,8 +103,6 @@ describe('Casos de uso de unidades', () => {
       unidadeId: propria.id!,
     };
 
-    await expect(
-      alterarSituacao.executar(atendente, propria.id!, 'ABERTA'),
-    ).rejects.toBeInstanceOf(AcessoNegado);
+    await expect(alterarSituacao.executar(atendente, propria.id!, 'ABERTA')).rejects.toBeInstanceOf(AcessoNegado);
   });
 });

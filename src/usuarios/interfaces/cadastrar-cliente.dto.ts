@@ -1,14 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsEmail, IsNotEmpty, IsString, MaxLength } from 'class-validator';
-import {
-  ToLowerCase,
-  Trim,
-} from '../../shared/interfaces/validacao/transforms';
-import {
-  SenhaValida,
-  TAMANHO_MAXIMO_SENHA,
-  TAMANHO_MINIMO_SENHA,
-} from './senha.decorator';
+import { ToLowerCase, Trim } from '../../shared/interfaces/validacao/transforms';
+import { SenhaValida, TAMANHO_MAXIMO_SENHA, TAMANHO_MINIMO_SENHA } from './senha.decorator';
 
 export class CadastrarClienteDto {
   @ApiProperty({ example: 'Maria da Silva', maxLength: 100 })

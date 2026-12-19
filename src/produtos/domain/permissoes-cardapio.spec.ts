@@ -27,17 +27,13 @@ const recusados: { descricao: string; ator: UsuarioAutenticado }[] = [
 describe('garantirPermissaoParaAlterarCardapio', () => {
   for (const { descricao, ator } of autorizados) {
     it(`permite ${descricao}`, () => {
-      expect(() =>
-        garantirPermissaoParaAlterarCardapio(ator, 10),
-      ).not.toThrow();
+      expect(() => garantirPermissaoParaAlterarCardapio(ator, 10)).not.toThrow();
     });
   }
 
   for (const { descricao, ator } of recusados) {
     it(`recusa ${descricao}`, () => {
-      expect(() => garantirPermissaoParaAlterarCardapio(ator, 10)).toThrow(
-        AcessoNegado,
-      );
+      expect(() => garantirPermissaoParaAlterarCardapio(ator, 10)).toThrow(AcessoNegado);
     });
   }
 });

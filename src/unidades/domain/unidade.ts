@@ -30,12 +30,7 @@ export class Unidade {
     return new Unidade({ ...dados }, 'FECHADA');
   }
 
-  static restaurar({
-    id,
-    situacao,
-    criadoEm,
-    ...dados
-  }: PropriedadesUnidade): Unidade {
+  static restaurar({ id, situacao, criadoEm, ...dados }: PropriedadesUnidade): Unidade {
     return new Unidade(dados, situacao, id, criadoEm);
   }
 
