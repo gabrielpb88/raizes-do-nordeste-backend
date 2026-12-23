@@ -1,4 +1,5 @@
 import { ItemPedido } from './item-pedido';
+import { PedidoNaoAguardaPagamento } from './pedido-nao-aguarda-pagamento.error';
 
 export const CANAIS_PEDIDO = ['APP', 'TOTEM', 'BALCAO', 'PICKUP', 'WEB'] as const;
 
@@ -96,6 +97,17 @@ export class Pedido {
 
   get status(): StatusPedido {
     return this.dados.status;
+  }
+
+  garantirAguardandoPagamento(): void {
+    if (this.dados.status !== 'AGUARDANDO_PAGAMENTO') {
+      throw new PedidoNaoAguardaPagamento(this.dados.status);
+    }
+  }
+
+  aprovarPagamento(): void {
+    this.garantirAguardandoPagamento();
+    this.dados.status = 'PAGAMENTO_APROVADO';
   }
 
   get subtotalEmCentavos(): number {

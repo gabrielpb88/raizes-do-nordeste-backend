@@ -32,7 +32,7 @@ export class VariaveisAmbiente {
 
   @IsInt()
   @Min(1)
-  PAGAMENTO_TEMPO_LIMITE_MS!: number;
+  PAGAMENTO_TIMEOUT_MS!: number;
 }
 
 export function validarVariaveisAmbiente(configuracao: Record<string, unknown>): VariaveisAmbiente {

@@ -1,5 +1,6 @@
 import { ItemPedido } from './item-pedido';
 import { DadosNovoPedido, Pedido } from './pedido';
+import { PedidoNaoAguardaPagamento } from './pedido-nao-aguarda-pagamento.error';
 
 function item(produtoId: number, quantidade: number, precoUnitarioEmCentavos = 1000): ItemPedido {
   return ItemPedido.criar({ produtoId, nome: `Produto ${produtoId}`, quantidade, precoUnitarioEmCentavos });
@@ -25,5 +26,13 @@ describe('Pedido', () => {
     expect(pedido.subtotalEmCentavos).toBe(5220);
     expect(pedido.descontoEmCentavos).toBe(0);
     expect(pedido.totalEmCentavos).toBe(5220);
+  });
+
+  it('só recebe a aprovação do pagamento enquanto está aguardando pagamento', () => {
+    const pedido = Pedido.criar(pedidoNoApp);
+    pedido.aprovarPagamento();
+
+    expect(pedido.status).toBe('PAGAMENTO_APROVADO');
+    expect(() => pedido.aprovarPagamento()).toThrow(PedidoNaoAguardaPagamento);
   });
 });

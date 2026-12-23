@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "007fadce-5966-4c53-abce-bddf807292a1",
     "name": "Raízes do Nordeste API",
-    "description": "Requisições e testes da API da rede Raízes do Nordeste. Ajuste a variável baseUrl para a porta da API. Rode a coleção inteira, na ordem: as demais pastas usam os tokens obtidos na pasta auth e os ids guardados pelas anteriores. Os logins e o cardápio usam os dados do seed (npm run prisma:seed), como a categoria Juninos inativa e a Cocada esgotada na unidade Boa Viagem, e a senha de demonstração documentada no README. A pasta estoque movimenta só o produto criado pela própria coleção, sem alterar o estoque do seed. A pasta pedidos usa o mesmo produto: reativa o produto na unidade Boa Viagem e consome o saldo deixado pela pasta estoque.",
+    "description": "Requisições e testes da API da rede Raízes do Nordeste. Ajuste a variável baseUrl para a porta da API. Rode a coleção inteira, na ordem: as demais pastas usam os tokens obtidos na pasta auth e os ids guardados pelas anteriores. Os logins e o cardápio usam os dados do seed (npm run prisma:seed), como a categoria Juninos inativa e a Cocada esgotada na unidade Boa Viagem, e a senha de demonstração documentada no README. A pasta estoque movimenta só o produto criado pela própria coleção, sem alterar o estoque do seed. A pasta pedidos usa o mesmo produto: reativa o produto na unidade Boa Viagem e consome o saldo deixado pela pasta estoque. A pasta pagamentos paga os pedidos criados pela pasta pedidos. O gateway simulado alterna as respostas a cada cobrança (aprovada, recusada, sem resposta) e guarda a posição do ciclo enquanto a API está no ar; por isso, a pasta começa com o preparo do ciclo, que repõe o estoque, cria um pedido no TOTEM e o paga até o gateway não responder, para que a cobrança seguinte seja aprovada. Cada resposta ausente demora o tempo limite configurado na API.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "event": [
@@ -160,6 +160,26 @@
     },
     {
       "key": "pedidoId",
+      "value": ""
+    },
+    {
+      "key": "pedidoTotemId",
+      "value": ""
+    },
+    {
+      "key": "pedidoBalcaoId",
+      "value": ""
+    },
+    {
+      "key": "pagamentoPendenteId",
+      "value": ""
+    },
+    {
+      "key": "pedidoPreparoId",
+      "value": ""
+    },
+    {
+      "key": "tentativasPreparo",
       "value": ""
     }
   ],
@@ -6473,6 +6493,7 @@
                   "  pm.expect(corpo.canalPedido).to.eql('TOTEM');",
                   "  pm.expect(corpo.clienteId).to.eql(null);",
                   "  pm.expect(corpo.total).to.eql(16.9);",
+                  "  pm.collectionVariables.set('pedidoTotemId', corpo.id);",
                   "});"
                 ]
               }
@@ -6533,6 +6554,7 @@
                   "  pm.expect(corpo.canalPedido).to.eql('BALCAO');",
                   "  pm.expect(corpo.clienteId).to.eql(null);",
                   "  pm.expect(corpo.status).to.eql('AGUARDANDO_PAGAMENTO');",
+                  "  pm.collectionVariables.set('pedidoBalcaoId', corpo.id);",
                   "});"
                 ]
               }
@@ -7279,6 +7301,870 @@
                   "",
                   "pm.test('Erro UNIDADE_FECHADA', () => {",
                   "  pm.expect(pm.response.json().error).to.eql('UNIDADE_FECHADA');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "pagamentos",
+      "item": [
+        {
+          "name": "Preparo do ciclo: GERENTE repõe o estoque",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/estoque/movimentacoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "estoque",
+                "movimentacoes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"unidadeId\": {{unidadeGerenteId}},\n  \"produtoId\": {{produtoId}},\n  \"tipo\": \"ENTRADA\",\n  \"quantidade\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenGerente}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test('Entrada registrada', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo.tipo).to.eql('ENTRADA');",
+                  "  pm.collectionVariables.set('tentativasPreparo', 0);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Preparo do ciclo: pedido no TOTEM sem login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pedidos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pedidos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"unidadeId\": {{unidadeGerenteId}},\n  \"canalPedido\": \"TOTEM\",\n  \"itens\": [\n    {\"produtoId\": {{produtoId}}, \"quantidade\": 1}\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test('Pedido criado para o preparo', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.collectionVariables.set('pedidoPreparoId', corpo.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Preparo do ciclo: paga até o gateway não responder",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pagamentos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pagamentos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pedidoId\": {{pedidoPreparoId}},\n  \"formaPagamento\": \"PIX\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test('Resposta do ciclo; repete até PENDENTE', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  const tentativas = Number(pm.collectionVariables.get('tentativasPreparo')) + 1;",
+                  "  pm.collectionVariables.set('tentativasPreparo', tentativas);",
+                  "  pm.expect(tentativas).to.be.at.most(3);",
+                  "  pm.expect(['APROVADO', 'RECUSADO', 'PENDENTE']).to.include(corpo.status);",
+                  "  if (corpo.status === 'APROVADO') {",
+                  "    pm.execution.setNextRequest('Preparo do ciclo: pedido no TOTEM sem login');",
+                  "  } else if (corpo.status === 'RECUSADO') {",
+                  "    pm.execution.setNextRequest(pm.info.requestName);",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pagamento aprovado do pedido do APP",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pagamentos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pagamentos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pedidoId\": {{pedidoId}},\n  \"formaPagamento\": \"PIX\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCliente}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test('Pagamento aprovado e pedido atualizado', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo).to.have.all.keys(['id', 'pedidoId', 'statusPedido', 'tentativa', 'formaPagamento', 'valor', 'status', 'mensagem', 'respostaGateway', 'criadoEm']);",
+                  "  pm.expect(corpo.status).to.eql('APROVADO');",
+                  "  pm.expect(corpo.statusPedido).to.eql('PAGAMENTO_APROVADO');",
+                  "  pm.expect(corpo.tentativa).to.eql(1);",
+                  "  pm.expect(corpo.mensagem).to.eql('Pagamento aprovado.');",
+                  "  pm.expect(corpo.respostaGateway.codigo).to.eql('00');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pagar pedido já pago retorna 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pagamentos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pagamentos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pedidoId\": {{pedidoId}},\n  \"formaPagamento\": \"PIX\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCliente}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 409', () => {",
+                  "  pm.response.to.have.status(409);",
+                  "});",
+                  "",
+                  "pm.test('Erro PEDIDO_NAO_AGUARDA_PAGAMENTO', () => {",
+                  "  pm.expect(pm.response.json().error).to.eql('PEDIDO_NAO_AGUARDA_PAGAMENTO');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pagamento recusado no TOTEM sem login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pagamentos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pagamentos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pedidoId\": {{pedidoTotemId}},\n  \"formaPagamento\": \"PIX\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test('Recusa mantém o pedido aguardando pagamento', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo.status).to.eql('RECUSADO');",
+                  "  pm.expect(corpo.tentativa).to.eql(1);",
+                  "  pm.expect(corpo.valor).to.eql(16.9);",
+                  "  pm.expect(corpo.statusPedido).to.eql('AGUARDANDO_PAGAMENTO');",
+                  "  pm.expect(corpo.mensagem).to.eql('Pagamento recusado. O pedido continua aguardando pagamento: solicite uma nova tentativa.');",
+                  "  pm.expect(corpo.respostaGateway.codigo).to.eql('51');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Gateway sem resposta deixa o pagamento PENDENTE",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pagamentos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pagamentos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pedidoId\": {{pedidoTotemId}},\n  \"formaPagamento\": \"CARTAO_CREDITO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test('Pendente, sem contar como recusa', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo.status).to.eql('PENDENTE');",
+                  "  pm.expect(corpo.tentativa).to.eql(2);",
+                  "  pm.expect(corpo.statusPedido).to.eql('AGUARDANDO_PAGAMENTO');",
+                  "  pm.expect(corpo.respostaGateway).to.eql(null);",
+                  "  pm.collectionVariables.set('pagamentoPendenteId', corpo.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Nova solicitação retoma a transação pendente",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pagamentos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pagamentos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pedidoId\": {{pedidoTotemId}},\n  \"formaPagamento\": \"PIX\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test('Mesma tentativa, agora aprovada', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo.id).to.eql(pm.collectionVariables.get('pagamentoPendenteId'));",
+                  "  pm.expect(corpo.tentativa).to.eql(2);",
+                  "  pm.expect(corpo.formaPagamento).to.eql('CARTAO_CREDITO');",
+                  "  pm.expect(corpo.status).to.eql('APROVADO');",
+                  "  pm.expect(corpo.statusPedido).to.eql('PAGAMENTO_APROVADO');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pagar pedido de BALCAO sem token retorna 401",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pagamentos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pagamentos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pedidoId\": {{pedidoBalcaoId}},\n  \"formaPagamento\": \"PIX\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 401', () => {",
+                  "  pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "pm.test('Erro LOGIN_OBRIGATORIO', () => {",
+                  "  pm.expect(pm.response.json().error).to.eql('LOGIN_OBRIGATORIO');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CLIENTE pagar pedido de BALCAO retorna 403",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pagamentos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pagamentos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pedidoId\": {{pedidoBalcaoId}},\n  \"formaPagamento\": \"PIX\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCliente}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 403', () => {",
+                  "  pm.response.to.have.status(403);",
+                  "});",
+                  "",
+                  "pm.test('Erro ACESSO_NEGADO', () => {",
+                  "  pm.expect(pm.response.json().error).to.eql('ACESSO_NEGADO');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GERENTE de outra unidade pagar pedido retorna 403",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pagamentos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pagamentos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pedidoId\": {{pedidoBalcaoId}},\n  \"formaPagamento\": \"PIX\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenGerenteOutraUnidade}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 403', () => {",
+                  "  pm.response.to.have.status(403);",
+                  "});",
+                  "",
+                  "pm.test('Erro ACESSO_NEGADO', () => {",
+                  "  pm.expect(pm.response.json().error).to.eql('ACESSO_NEGADO');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ATENDENTE paga pedido do BALCAO",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pagamentos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pagamentos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pedidoId\": {{pedidoBalcaoId}},\n  \"formaPagamento\": \"CARTAO_DEBITO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAtendente}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test('Ciclo volta à aprovação', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo.status).to.eql('APROVADO');",
+                  "  pm.expect(corpo.tentativa).to.eql(1);",
+                  "  pm.expect(corpo.statusPedido).to.eql('PAGAMENTO_APROVADO');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pagar pedido inexistente retorna 404",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pagamentos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pagamentos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pedidoId\": 2147483647,\n  \"formaPagamento\": \"PIX\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCliente}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404', () => {",
+                  "  pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test('Erro PEDIDO_NAO_ENCONTRADO', () => {",
+                  "  pm.expect(pm.response.json().error).to.eql('PEDIDO_NAO_ENCONTRADO');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pagamento sem formaPagamento retorna 422",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pagamentos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pagamentos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pedidoId\": {{pedidoId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCliente}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 422', () => {",
+                  "  pm.response.to.have.status(422);",
+                  "});",
+                  "",
+                  "pm.test('Erro VALIDATION_ERROR', () => {",
+                  "  pm.expect(pm.response.json().error).to.eql('VALIDATION_ERROR');",
+                  "});",
+                  "",
+                  "pm.test('Detalhes do campo inválido', () => {",
+                  "  pm.expect(pm.response.json().details).to.eql([{ field: 'formaPagamento', issue: 'formaPagamento é obrigatória' }]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pagamento com formaPagamento inválida retorna 422",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pagamentos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pagamentos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pedidoId\": {{pedidoId}},\n  \"formaPagamento\": \"CHEQUE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCliente}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 422', () => {",
+                  "  pm.response.to.have.status(422);",
+                  "});",
+                  "",
+                  "pm.test('Erro VALIDATION_ERROR', () => {",
+                  "  pm.expect(pm.response.json().error).to.eql('VALIDATION_ERROR');",
+                  "});",
+                  "",
+                  "pm.test('Detalhes do campo inválido', () => {",
+                  "  pm.expect(pm.response.json().details[0].field).to.eql('formaPagamento');",
                   "});"
                 ]
               }

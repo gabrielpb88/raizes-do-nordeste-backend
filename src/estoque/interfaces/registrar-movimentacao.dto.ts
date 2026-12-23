@@ -20,7 +20,7 @@ export class RegistrarMovimentacaoDto {
     enum: TIPOS_MOVIMENTACAO_MANUAL,
     example: 'ENTRADA',
     description:
-      'ENTRADA soma ao saldo; SAIDA subtrai (perda, consumo). ESTORNO é registrado só pelo cancelamento de pedido.',
+      'ENTRADA soma ao saldo; SAIDA subtrai (perda, consumo). ESTORNO é registrado só pelo sistema, quando um pedido é cancelado.',
   })
   @IsIn(TIPOS_MOVIMENTACAO_MANUAL, {
     message: 'tipo deve ser ENTRADA ou SAIDA',

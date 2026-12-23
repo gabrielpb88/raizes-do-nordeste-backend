@@ -208,15 +208,15 @@ export class Cenario {
         ],
       },
     });
-    await this.prisma.client.pedido.deleteMany({
-      where: {
-        OR: [
-          { unidadeId: { in: this.unidadesCriadas } },
-          { clienteId: { in: this.usuariosCriados } },
-          { registradoPorId: { in: this.usuariosCriados } },
-        ],
-      },
-    });
+    const pedidosCriados = {
+      OR: [
+        { unidadeId: { in: this.unidadesCriadas } },
+        { clienteId: { in: this.usuariosCriados } },
+        { registradoPorId: { in: this.usuariosCriados } },
+      ],
+    };
+    await this.prisma.client.pagamento.deleteMany({ where: { pedido: pedidosCriados } });
+    await this.prisma.client.pedido.deleteMany({ where: pedidosCriados });
     await this.prisma.client.produtoUnidade.deleteMany({
       where: {
         OR: [{ produtoId: { in: this.produtosCriados } }, { unidadeId: { in: this.unidadesCriadas } }],

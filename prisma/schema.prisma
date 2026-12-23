@@ -174,6 +174,7 @@ model Pedido {
   itens              ItemPedido[]
   historicoStatus    PedidoStatusHistorico[]
   movimentacoes      MovimentacaoEstoque[]
+  pagamentos         Pagamento[]
 
   @@index([unidadeId, status, criadoEm])
   @@index([unidadeId, canalPedido, criadoEm])
@@ -209,4 +210,39 @@ model PedidoStatusHistorico {
   @@index([pedidoId, criadoEm])
   @@index([usuarioId])
   @@map("pedido_status_historico")
+}
+
+enum FormaPagamento {
+  PIX
+  CARTAO_CREDITO
+  CARTAO_DEBITO
+  VOUCHER_PAT
+
+  @@map("forma_pagamento")
+}
+
+enum StatusPagamento {
+  PENDENTE
+  APROVADO
+  RECUSADO
+  ESTORNADO
+
+  @@map("status_pagamento")
+}
+
+model Pagamento {
+  id                 Int             @id @default(autoincrement())
+  pedidoId           Int             @map("pedido_id")
+  tentativa          Int
+  chaveIdempotencia  String          @unique @map("chave_idempotencia") @db.Uuid
+  formaPagamento     FormaPagamento  @map("forma_pagamento")
+  valor              Decimal         @db.Decimal(10, 2)
+  status             StatusPagamento @default(PENDENTE)
+  idTransacaoExterna String?         @map("id_transacao_externa") @db.VarChar(100)
+  payloadResposta    Json?           @map("payload_resposta")
+  criadoEm           DateTime        @default(now()) @map("criado_em") @db.Timestamptz(3)
+  pedido             Pedido          @relation(fields: [pedidoId], references: [id], onDelete: Restrict)
+
+  @@unique([pedidoId, tentativa])
+  @@map("pagamento")
 }

@@ -19,5 +19,6 @@ import { PedidosController } from './interfaces/pedidos.controller';
       useClass: PrismaProdutoParaVendaRepository,
     },
   ],
+  exports: [PedidoRepository],
 })
 export class PedidosModule {}

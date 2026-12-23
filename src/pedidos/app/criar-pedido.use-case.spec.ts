@@ -18,6 +18,14 @@ class PedidoRepositoryEmMemoria extends PedidoRepository {
   readonly pedidos: Pedido[] = [];
   readonly mudancas: MudancaDeStatus[] = [];
 
+  buscarPorId(id: number): Promise<Pedido | null> {
+    return Promise.resolve(this.pedidos.find((pedido) => pedido.id === id) ?? null);
+  }
+
+  buscarPorIdComBloqueio(id: number): Promise<Pedido | null> {
+    return this.buscarPorId(id);
+  }
+
   salvar(pedido: Pedido): Promise<Pedido> {
     const salvo = Pedido.restaurar({
       id: this.pedidos.length + 1,

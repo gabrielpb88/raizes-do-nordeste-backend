@@ -105,17 +105,40 @@ Pedidos são registrados em `POST /pedidos`, com a unidade, o canal (`canalPedid
 - Preços e total vêm do cardápio da unidade; valores enviados pelo cliente são ignorados.
 - O estoque é baixado na mesma transação que registra o pedido, que começa em `AGUARDANDO_PAGAMENTO`.
 
-| Situação | Resposta |
-| --- | --- |
-| `canalPedido` ausente ou inválido | 422 `VALIDATION_ERROR` |
-| Canal que exige login, sem token | 401 `LOGIN_OBRIGATORIO` |
-| Perfil ou canal sem permissão | 403 `ACESSO_NEGADO` |
-| Unidade ou produto inexistente | 404 `UNIDADE_NAO_ENCONTRADA` / `PRODUTO_NAO_ENCONTRADO` |
-| Unidade fechada | 409 `UNIDADE_FECHADA` |
-| Produto fora do cardápio da unidade | 409 `PRODUTO_INDISPONIVEL` |
-| Saldo menor que a quantidade | 409 `ESTOQUE_INSUFICIENTE` |
+| Situação                            | Resposta                                                |
+| ----------------------------------- | ------------------------------------------------------- |
+| `canalPedido` ausente ou inválido   | 422 `VALIDATION_ERROR`                                  |
+| Canal que exige login, sem token    | 401 `LOGIN_OBRIGATORIO`                                 |
+| Perfil ou canal sem permissão       | 403 `ACESSO_NEGADO`                                     |
+| Unidade ou produto inexistente      | 404 `UNIDADE_NAO_ENCONTRADA` / `PRODUTO_NAO_ENCONTRADO` |
+| Unidade fechada                     | 409 `UNIDADE_FECHADA`                                   |
+| Produto fora do cardápio da unidade | 409 `PRODUTO_INDISPONIVEL`                              |
+| Saldo menor que a quantidade        | 409 `ESTOQUE_INSUFICIENTE`                              |
 
 Em todos esses casos, nada é registrado.
+
+## Pagamentos
+
+Depois de criar o pedido, solicite o pagamento em `POST /pagamentos`. O gateway de pagamentos é simulado (mock), e nenhuma cobrança real é feita:
+
+```json
+{
+  "pedidoId": 1,
+  "formaPagamento": "PIX"
+}
+```
+
+`formaPagamento` aceita `PIX`, `CARTAO_CREDITO`, `CARTAO_DEBITO` ou `VOUCHER_PAT`. O mock alterna a resposta a cada cobrança, em ciclo, para toda a API: a primeira cobrança depois que a API sobe é aprovada, a segunda é recusada, a terceira fica sem resposta, e o ciclo recomeça.
+
+| Resposta do mock | Pagamento                                                 | Pedido                                                                          |
+| ---------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| aprovada         | `APROVADO`                                                | muda para `PAGAMENTO_APROVADO`                                                  |
+| recusada         | `RECUSADO`                                                | continua em `AGUARDANDO_PAGAMENTO`, e uma nova solicitação abre outra tentativa |
+| sem resposta     | `PENDENTE`, depois do tempo limite `PAGAMENTO_TIMEOUT_MS` | continua em `AGUARDANDO_PAGAMENTO`                                              |
+
+Os três casos respondem 201, com o resultado em `status` e o payload do gateway em `respostaGateway`. Não há limite de tentativas: o pedido aguarda o pagamento até ser aprovado. A falta de resposta não conta como recusa: a próxima solicitação retoma a mesma tentativa, com a mesma chave de idempotência, e consulta a transação antes de cobrar de novo. No mock, a cobrança sem resposta foi aprovada e só a resposta se perdeu; por isso, a consulta devolve `APROVADO`, sem nova cobrança e sem avançar o ciclo. O mock guarda as transações e a posição do ciclo em memória e as perde quando a API reinicia.
+
+O pedido com cliente só é pago pelo próprio cliente. O de `BALCAO` é pago pelo ATENDENTE ou GERENTE da unidade, ou pelo ADMIN. O de `TOTEM` sem cliente é pago por eles ou sem token. Um pedido que já foi pago ou recusado responde 409 `PEDIDO_NAO_AGUARDA_PAGAMENTO`.
 
 ## Testes
 
@@ -136,7 +159,7 @@ Para rodar pela linha de comando, com a API no ar:
 npx newman run docs/postman/raizes-do-nordeste.postman_collection.json --env-var baseUrl=http://localhost:3000
 ```
 
-A coleção pode ser executada mais de uma vez, mas os registros que ela cria (cliente, funcionário, unidade, categoria e produto com "Coleção" ou "Casa Forte" no nome, além das movimentações de estoque e dos pedidos desse produto) ficam no banco. Para voltar ao estado do seed, zere o banco e aplique de novo as migrations e o seed:
+A coleção pode ser executada mais de uma vez, mas os registros que ela cria (cliente, funcionário, unidade, categoria e produto com "Coleção" ou "Casa Forte" no nome, além das movimentações de estoque, dos pedidos e dos pagamentos desse produto) ficam no banco. Para voltar ao estado do seed, zere o banco e aplique de novo as migrations e o seed:
 
 ```bash
 docker compose down -v && docker compose up -d banco

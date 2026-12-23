@@ -14,7 +14,7 @@ export function garantirPermissaoParaCriarPedido(
 ): void {
   if (!ator) {
     if (canal !== 'TOTEM') {
-      throw new LoginObrigatorio(canal);
+      throw new LoginObrigatorio(`Pedidos pelo canal ${canal} exigem login. Sem cadastro, apenas pelo TOTEM.`);
     }
 
     return;

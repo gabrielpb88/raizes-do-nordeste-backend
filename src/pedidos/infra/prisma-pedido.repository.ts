@@ -11,11 +11,29 @@ export class PrismaPedidoRepository extends PedidoRepository {
     super();
   }
 
+  async buscarPorId(id: number): Promise<Pedido | null> {
+    const registro = await this.prisma.client.pedido.findUnique({ where: { id }, include: INCLUSAO_PEDIDO });
+
+    return registro ? toDomain(registro) : null;
+  }
+
+  async buscarPorIdComBloqueio(id: number): Promise<Pedido | null> {
+    await this.prisma.client.$queryRaw`SELECT id FROM pedido WHERE id = ${id} FOR UPDATE`;
+
+    return this.buscarPorId(id);
+  }
+
   async salvar(pedido: Pedido): Promise<Pedido> {
-    const registro = await this.prisma.client.pedido.create({
-      data: toPersistence(pedido),
-      include: INCLUSAO_PEDIDO,
-    });
+    const registro = pedido.id
+      ? await this.prisma.client.pedido.update({
+          where: { id: pedido.id },
+          data: { status: pedido.status },
+          include: INCLUSAO_PEDIDO,
+        })
+      : await this.prisma.client.pedido.create({
+          data: toPersistence(pedido),
+          include: INCLUSAO_PEDIDO,
+        });
 
     return toDomain(registro);
   }
