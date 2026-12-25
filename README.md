@@ -117,6 +117,24 @@ Pedidos são registrados em `POST /pedidos`, com a unidade, o canal (`canalPedid
 
 Em todos esses casos, nada é registrado.
 
+### Consulta de pedidos
+
+Todas as consultas exigem login, e cada perfil vê um conjunto de pedidos:
+
+- O cliente vê só os próprios pedidos, de qualquer unidade.
+- ATENDENTE, COZINHA e GERENTE veem os pedidos da própria unidade.
+- O ADMIN vê os pedidos da rede toda.
+
+Os pedidos feitos no `TOTEM` sem login são consultados pela equipe da unidade.
+
+| Rota                | O que devolve                                                                                                                                              |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /pedidos`      | Lista paginada, do mais recente para o mais antigo, com filtros opcionais `unidadeId`, `canalPedido` e `status` (ex.: `GET /pedidos?canalPedido=TOTEM`)    |
+| `GET /pedidos/{id}` | O pedido com o histórico de status (`historicoStatus`), da criação ao status atual                                                                         |
+| `GET /pedidos/fila` | A fila da cozinha: pedidos em `PAGAMENTO_APROVADO` e `EM_PREPARO`, do mais antigo para o mais novo, só com itens e quantidades. Não é acessível ao cliente |
+
+Sem `unidadeId`, a listagem e a fila mostram a própria unidade para a equipe e a rede toda para o ADMIN. Um funcionário que filtra outra unidade, ou que consulta um pedido de outra unidade, recebe 403 `ACESSO_NEGADO`. O mesmo vale para o cliente que consulta o pedido de outra pessoa.
+
 ## Pagamentos
 
 Depois de criar o pedido, solicite o pagamento em `POST /pagamentos`. O gateway de pagamentos é simulado (mock), e nenhuma cobrança real é feita:

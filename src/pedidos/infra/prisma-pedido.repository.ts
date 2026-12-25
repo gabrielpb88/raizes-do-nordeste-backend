@@ -1,8 +1,10 @@
 import { Injectable } from '@nestjs/common';
+import { calcularDeslocamento, Paginacao } from '../../shared/app/paginacao';
+import { Prisma } from '../../shared/infra/prisma/gerado/client';
 import { PrismaService } from '../../shared/infra/prisma/prisma.service';
-import { MudancaDeStatus } from '../domain/mudanca-de-status';
+import { MudancaDeStatus, MudancaDeStatusRegistrada } from '../domain/mudanca-de-status';
 import { Pedido } from '../domain/pedido';
-import { PedidoRepository } from '../domain/pedido.repository';
+import { FiltroPedidos, OrdemPedidos, PaginaPedidos, PedidoRepository } from '../domain/pedido.repository';
 import { INCLUSAO_PEDIDO, toDomain, toPersistence } from './pedido.mapper';
 
 @Injectable()
@@ -21,6 +23,36 @@ export class PrismaPedidoRepository extends PedidoRepository {
     await this.prisma.client.$queryRaw`SELECT id FROM pedido WHERE id = ${id} FOR UPDATE`;
 
     return this.buscarPorId(id);
+  }
+
+  async listar(filtro: FiltroPedidos, paginacao: Paginacao, ordem: OrdemPedidos): Promise<PaginaPedidos> {
+    const where: Prisma.PedidoWhereInput = {
+      unidadeId: filtro.unidadeId,
+      clienteId: filtro.clienteId,
+      canalPedido: filtro.canalPedido,
+      status: filtro.status ? { in: [...filtro.status] } : undefined,
+    };
+
+    const [registros, total] = await Promise.all([
+      this.prisma.client.pedido.findMany({
+        where,
+        include: INCLUSAO_PEDIDO,
+        orderBy: { id: ordem === 'MAIS_RECENTES' ? 'desc' : 'asc' },
+        skip: calcularDeslocamento(paginacao),
+        take: paginacao.limite,
+      }),
+      this.prisma.client.pedido.count({ where }),
+    ]);
+
+    return { itens: registros.map(toDomain), total };
+  }
+
+  async listarHistoricoDeStatus(pedidoId: number): Promise<MudancaDeStatusRegistrada[]> {
+    return this.prisma.client.pedidoStatusHistorico.findMany({
+      where: { pedidoId },
+      select: { statusAnterior: true, statusNovo: true, criadoEm: true },
+      orderBy: [{ criadoEm: 'asc' }, { id: 'asc' }],
+    });
   }
 
   async salvar(pedido: Pedido): Promise<Pedido> {

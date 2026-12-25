@@ -42,6 +42,14 @@ class PedidoRepositoryEmMemoria extends PedidoRepository {
     return this.buscarPorId(id);
   }
 
+  listar() {
+    return Promise.resolve({ itens: [], total: 0 });
+  }
+
+  listarHistoricoDeStatus() {
+    return Promise.resolve([]);
+  }
+
   salvar(pedido: Pedido): Promise<Pedido> {
     return Promise.resolve(pedido);
   }

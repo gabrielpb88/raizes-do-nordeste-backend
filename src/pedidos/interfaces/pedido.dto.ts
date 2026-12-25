@@ -1,6 +1,8 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { centavosParaReais } from '../../shared/domain/dinheiro';
+import { PedidoComHistorico } from '../app/buscar-pedido.use-case';
 import { ItemPedido } from '../domain/item-pedido';
+import { MudancaDeStatusRegistrada } from '../domain/mudanca-de-status';
 import type { CanalPedido, StatusPedido } from '../domain/pedido';
 import { CANAIS_PEDIDO, Pedido, STATUS_PEDIDO } from '../domain/pedido';
 
@@ -84,4 +86,123 @@ export class PedidoDto {
       criadoEm: pedido.criadoEm!.toISOString(),
     };
   }
+}
+
+export class PedidosPaginadosDto {
+  @ApiProperty({ type: [PedidoDto] })
+  itens!: PedidoDto[];
+
+  @ApiProperty({ example: 1 })
+  pagina!: number;
+
+  @ApiProperty({ example: 20 })
+  limite!: number;
+
+  @ApiProperty({ example: 10 })
+  total!: number;
+
+  @ApiProperty({ example: 1 })
+  totalPaginas!: number;
+}
+
+export class MudancaDeStatusDto {
+  @ApiProperty({
+    enum: STATUS_PEDIDO,
+    nullable: true,
+    example: null,
+    description: 'null na criação do pedido',
+  })
+  statusAnterior!: StatusPedido | null;
+
+  @ApiProperty({ enum: STATUS_PEDIDO, example: 'AGUARDANDO_PAGAMENTO' })
+  statusNovo!: StatusPedido;
+
+  @ApiProperty({ example: '2026-12-19T12:00:00.000Z' })
+  criadoEm!: string;
+
+  static deMudanca(mudanca: MudancaDeStatusRegistrada): MudancaDeStatusDto {
+    return {
+      statusAnterior: mudanca.statusAnterior,
+      statusNovo: mudanca.statusNovo,
+      criadoEm: mudanca.criadoEm.toISOString(),
+    };
+  }
+}
+
+export class PedidoDetalhadoDto extends PedidoDto {
+  @ApiProperty({
+    type: [MudancaDeStatusDto],
+    description: 'Linha do tempo do pedido, da criação ao status atual',
+  })
+  historicoStatus!: MudancaDeStatusDto[];
+
+  static dePedidoComHistorico({ pedido, historicoStatus }: PedidoComHistorico): PedidoDetalhadoDto {
+    return {
+      ...PedidoDto.dePedido(pedido),
+      historicoStatus: historicoStatus.map((mudanca) => MudancaDeStatusDto.deMudanca(mudanca)),
+    };
+  }
+}
+
+export class ItemNaFilaDto {
+  @ApiProperty({ example: 1 })
+  produtoId!: number;
+
+  @ApiProperty({ example: 'Cuscuz com queijo coalho' })
+  nome!: string;
+
+  @ApiProperty({ example: 2 })
+  quantidade!: number;
+}
+
+export class PedidoNaFilaDto {
+  @ApiProperty({ example: 1 })
+  id!: number;
+
+  @ApiProperty({ example: 1 })
+  unidadeId!: number;
+
+  @ApiProperty({ enum: CANAIS_PEDIDO, example: 'BALCAO' })
+  canalPedido!: CanalPedido;
+
+  @ApiProperty({ enum: ['PAGAMENTO_APROVADO', 'EM_PREPARO'], example: 'PAGAMENTO_APROVADO' })
+  status!: StatusPedido;
+
+  @ApiProperty({ type: [ItemNaFilaDto] })
+  itens!: ItemNaFilaDto[];
+
+  @ApiProperty({ example: '2026-12-19T12:00:00.000Z' })
+  criadoEm!: string;
+
+  static dePedido(pedido: Pedido): PedidoNaFilaDto {
+    return {
+      id: pedido.id!,
+      unidadeId: pedido.unidadeId,
+      canalPedido: pedido.canalPedido,
+      status: pedido.status,
+      itens: pedido.itens.map((item) => ({
+        produtoId: item.produtoId,
+        nome: item.nome,
+        quantidade: item.quantidade,
+      })),
+      criadoEm: pedido.criadoEm!.toISOString(),
+    };
+  }
+}
+
+export class FilaPaginadaDto {
+  @ApiProperty({ type: [PedidoNaFilaDto] })
+  itens!: PedidoNaFilaDto[];
+
+  @ApiProperty({ example: 1 })
+  pagina!: number;
+
+  @ApiProperty({ example: 20 })
+  limite!: number;
+
+  @ApiProperty({ example: 3 })
+  total!: number;
+
+  @ApiProperty({ example: 1 })
+  totalPaginas!: number;
 }

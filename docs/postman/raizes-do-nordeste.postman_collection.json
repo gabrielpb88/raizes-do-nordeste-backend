@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "007fadce-5966-4c53-abce-bddf807292a1",
     "name": "Raízes do Nordeste API",
-    "description": "Requisições e testes da API da rede Raízes do Nordeste. Ajuste a variável baseUrl para a porta da API. Rode a coleção inteira, na ordem: as demais pastas usam os tokens obtidos na pasta auth e os ids guardados pelas anteriores. Os logins e o cardápio usam os dados do seed (npm run prisma:seed), como a categoria Juninos inativa e a Cocada esgotada na unidade Boa Viagem, e a senha de demonstração documentada no README. A pasta estoque movimenta só o produto criado pela própria coleção, sem alterar o estoque do seed. A pasta pedidos usa o mesmo produto: reativa o produto na unidade Boa Viagem e consome o saldo deixado pela pasta estoque. A pasta pagamentos paga os pedidos criados pela pasta pedidos. O gateway simulado alterna as respostas a cada cobrança (aprovada, recusada, sem resposta) e guarda a posição do ciclo enquanto a API está no ar; por isso, a pasta começa com o preparo do ciclo, que repõe o estoque, cria um pedido no TOTEM e o paga até o gateway não responder, para que a cobrança seguinte seja aprovada. Cada resposta ausente demora o tempo limite configurado na API. A pasta auditoria confere, pelo GET /auditoria (ADMIN), os registros da criação e do pagamento do pedido do APP e de uma movimentação de estoque.",
+    "description": "Requisições e testes da API da rede Raízes do Nordeste. Ajuste a variável baseUrl para a porta da API. Rode a coleção inteira, na ordem: as demais pastas usam os tokens obtidos na pasta auth e os ids guardados pelas anteriores. Os logins e o cardápio usam os dados do seed (npm run prisma:seed), como a categoria Juninos inativa e a Cocada esgotada na unidade Boa Viagem, e a senha de demonstração documentada no README. A pasta estoque movimenta só o produto criado pela própria coleção, sem alterar o estoque do seed. A pasta pedidos usa o mesmo produto: reativa o produto na unidade Boa Viagem e consome o saldo deixado pela pasta estoque. Ela também consulta os pedidos criados: listagem, detalhe com o histórico de status e a fila da cozinha. A pasta pagamentos paga os pedidos criados pela pasta pedidos. Depois da aprovação, confere o pedido na fila da cozinha e a aprovação no histórico de status. O gateway simulado alterna as respostas a cada cobrança (aprovada, recusada, sem resposta) e guarda a posição do ciclo enquanto a API está no ar; por isso, a pasta começa com o preparo do ciclo, que repõe o estoque, cria um pedido no TOTEM e o paga até o gateway não responder, para que a cobrança seguinte seja aprovada. Cada resposta ausente demora o tempo limite configurado na API. A pasta auditoria confere, pelo GET /auditoria (ADMIN), os registros da criação e do pagamento do pedido do APP e de uma movimentação de estoque.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "event": [
@@ -69,6 +69,11 @@
       "type": "string"
     },
     {
+      "key": "matriculaCozinha",
+      "value": "1003",
+      "type": "string"
+    },
+    {
       "key": "tokenInvalido",
       "value": "token-invalido",
       "type": "string"
@@ -95,6 +100,11 @@
     },
     {
       "key": "tokenGerenteOutraUnidade",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "tokenCozinha",
       "value": "",
       "type": "string"
     },
@@ -521,6 +531,59 @@
                   "  pm.expect(corpo.tipo).to.eql('Bearer');",
                   "  pm.expect(new Date(corpo.expiraEm).getTime()).to.be.above(Date.now());",
                   "  pm.collectionVariables.set('tokenAtendente', corpo.token);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login da COZINHA por matrícula",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"matricula\": \"{{matriculaCozinha}}\",\n  \"senha\": \"{{senhaSeed}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Devolve token Bearer da COZINHA', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo.tipo).to.eql('Bearer');",
+                  "  pm.collectionVariables.set('tokenCozinha', corpo.token);",
                   "});"
                 ]
               }
@@ -7314,6 +7377,545 @@
               }
             }
           ]
+        },
+        {
+          "name": "CLIENTE lista os próprios pedidos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/pedidos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pedidos"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCliente}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Só pedidos do cliente, do mais recente para o mais antigo', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo).to.have.all.keys(['itens', 'pagina', 'limite', 'total', 'totalPaginas']);",
+                  "  pm.expect(corpo.itens[0]).to.have.all.keys(['id', 'unidadeId', 'clienteId', 'canalPedido', 'status', 'itens', 'subtotal', 'desconto', 'total', 'criadoEm']);",
+                  "  const ids = corpo.itens.map((pedido) => pedido.id);",
+                  "  pm.expect(ids).to.include(Number(pm.collectionVariables.get('pedidoId')));",
+                  "  pm.expect(ids).to.eql([...ids].sort((a, b) => b - a));",
+                  "  const clientes = new Set(corpo.itens.map((pedido) => pedido.clienteId));",
+                  "  pm.expect(clientes.size).to.eql(1);",
+                  "  pm.expect([...clientes][0]).to.be.a('number');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GERENTE filtra os pedidos da unidade por canal e status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/pedidos?canalPedido=TOTEM&status=AGUARDANDO_PAGAMENTO",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pedidos"
+              ],
+              "query": [
+                {
+                  "key": "canalPedido",
+                  "value": "TOTEM"
+                },
+                {
+                  "key": "status",
+                  "value": "AGUARDANDO_PAGAMENTO"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenGerente}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Só pedidos TOTEM aguardando pagamento da própria unidade', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  const ids = corpo.itens.map((pedido) => pedido.id);",
+                  "  pm.expect(ids).to.include(Number(pm.collectionVariables.get('pedidoTotemId')));",
+                  "  pm.expect(ids).to.eql([...ids].sort((a, b) => b - a));",
+                  "  const unidadeId = Number(pm.collectionVariables.get('unidadeGerenteId'));",
+                  "  corpo.itens.forEach((pedido) => {",
+                  "    pm.expect(pedido.unidadeId).to.eql(unidadeId);",
+                  "    pm.expect(pedido.canalPedido).to.eql('TOTEM');",
+                  "    pm.expect(pedido.status).to.eql('AGUARDANDO_PAGAMENTO');",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CLIENTE consulta o próprio pedido com o histórico de status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/pedidos/{{pedidoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pedidos",
+                "{{pedidoId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCliente}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Pedido com a linha do tempo desde a criação', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo).to.have.all.keys([...['id', 'unidadeId', 'clienteId', 'canalPedido', 'status', 'itens', 'subtotal', 'desconto', 'total', 'criadoEm'], 'historicoStatus']);",
+                  "  pm.expect(corpo.id).to.eql(Number(pm.collectionVariables.get('pedidoId')));",
+                  "  pm.expect(corpo.historicoStatus).to.have.lengthOf(1);",
+                  "  pm.expect(corpo.historicoStatus[0]).to.have.all.keys('statusAnterior', 'statusNovo', 'criadoEm');",
+                  "  pm.expect(corpo.historicoStatus[0].statusAnterior).to.eql(null);",
+                  "  pm.expect(corpo.historicoStatus[0].statusNovo).to.eql('AGUARDANDO_PAGAMENTO');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ATENDENTE consulta o pedido do TOTEM da própria unidade",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/pedidos/{{pedidoTotemId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pedidos",
+                "{{pedidoTotemId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAtendente}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Pedido sem cliente visível para a equipe', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo.id).to.eql(Number(pm.collectionVariables.get('pedidoTotemId')));",
+                  "  pm.expect(corpo.clienteId).to.eql(null);",
+                  "  pm.expect(corpo.canalPedido).to.eql('TOTEM');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Fila da cozinha não traz pedido aguardando pagamento",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/pedidos/fila?limit=100",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pedidos",
+                "fila"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "100"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCozinha}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Só pedidos pagos ou em preparo, sem valores nem cliente', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo).to.have.all.keys(['itens', 'pagina', 'limite', 'total', 'totalPaginas']);",
+                  "  const ids = corpo.itens.map((pedido) => pedido.id);",
+                  "  pm.expect(ids).to.not.include(Number(pm.collectionVariables.get('pedidoId')));",
+                  "  pm.expect(ids).to.eql([...ids].sort((a, b) => a - b));",
+                  "  corpo.itens.forEach((pedido) => {",
+                  "    pm.expect(pedido).to.have.all.keys(['id', 'unidadeId', 'canalPedido', 'status', 'itens', 'criadoEm']);",
+                  "    pm.expect(['PAGAMENTO_APROVADO', 'EM_PREPARO']).to.include(pedido.status);",
+                  "    pedido.itens.forEach((item) => pm.expect(item).to.have.all.keys('produtoId', 'nome', 'quantidade'));",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GERENTE de outra unidade listar pedidos da unidade retorna 403",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/pedidos?unidadeId={{unidadeGerenteId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pedidos"
+              ],
+              "query": [
+                {
+                  "key": "unidadeId",
+                  "value": "{{unidadeGerenteId}}"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenGerenteOutraUnidade}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 403', () => {",
+                  "  pm.response.to.have.status(403);",
+                  "});",
+                  "",
+                  "pm.test('Erro ACESSO_NEGADO', () => {",
+                  "  pm.expect(pm.response.json().error).to.eql('ACESSO_NEGADO');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GERENTE de outra unidade consultar pedido retorna 403",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/pedidos/{{pedidoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pedidos",
+                "{{pedidoId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenGerenteOutraUnidade}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 403', () => {",
+                  "  pm.response.to.have.status(403);",
+                  "});",
+                  "",
+                  "pm.test('Erro ACESSO_NEGADO', () => {",
+                  "  pm.expect(pm.response.json().error).to.eql('ACESSO_NEGADO');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CLIENTE consultar a fila da cozinha retorna 403",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/pedidos/fila",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pedidos",
+                "fila"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCliente}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 403', () => {",
+                  "  pm.response.to.have.status(403);",
+                  "});",
+                  "",
+                  "pm.test('Erro FORBIDDEN', () => {",
+                  "  pm.expect(pm.response.json().error).to.eql('FORBIDDEN');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar pedidos sem token retorna 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/pedidos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pedidos"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 401', () => {",
+                  "  pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "pm.test('Erro UNAUTHORIZED', () => {",
+                  "  pm.expect(pm.response.json().error).to.eql('UNAUTHORIZED');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar pedidos com canalPedido inválido retorna 422",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/pedidos?canalPedido=DRIVE",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pedidos"
+              ],
+              "query": [
+                {
+                  "key": "canalPedido",
+                  "value": "DRIVE"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 422', () => {",
+                  "  pm.response.to.have.status(422);",
+                  "});",
+                  "",
+                  "pm.test('Erro VALIDATION_ERROR', () => {",
+                  "  pm.expect(pm.response.json().error).to.eql('VALIDATION_ERROR');",
+                  "});",
+                  "",
+                  "pm.test('Detalhes do filtro inválido', () => {",
+                  "  pm.expect(pm.response.json().details).to.eql([{ field: 'canalPedido', issue: 'canalPedido deve ser APP, TOTEM, BALCAO, PICKUP ou WEB' }]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar pedido inexistente retorna 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/pedidos/2147483647",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pedidos",
+                "2147483647"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404', () => {",
+                  "  pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test('Erro PEDIDO_NAO_ENCONTRADO', () => {",
+                  "  pm.expect(pm.response.json().error).to.eql('PEDIDO_NAO_ENCONTRADO');",
+                  "});"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -7547,6 +8149,106 @@
                   "  pm.expect(corpo.tentativa).to.eql(1);",
                   "  pm.expect(corpo.mensagem).to.eql('Pagamento aprovado.');",
                   "  pm.expect(corpo.respostaGateway.codigo).to.eql('00');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pedido aprovado entra na fila da cozinha",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/pedidos/fila?limit=100",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pedidos",
+                "fila"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "100"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCozinha}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Pedido do APP na fila em PAGAMENTO_APROVADO', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  const pedido = corpo.itens.find((item) => item.id === Number(pm.collectionVariables.get('pedidoId')));",
+                  "  pm.expect(pedido).to.be.an('object');",
+                  "  pm.expect(pedido.status).to.eql('PAGAMENTO_APROVADO');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Histórico do pedido mostra a aprovação do pagamento",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/pedidos/{{pedidoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pedidos",
+                "{{pedidoId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCliente}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Linha do tempo termina em PAGAMENTO_APROVADO', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo.status).to.eql('PAGAMENTO_APROVADO');",
+                  "  pm.expect(corpo.historicoStatus.map((mudanca) => mudanca.statusNovo)).to.eql(['AGUARDANDO_PAGAMENTO', 'PAGAMENTO_APROVADO']);",
+                  "  pm.expect(corpo.historicoStatus[1].statusAnterior).to.eql('AGUARDANDO_PAGAMENTO');",
                   "});"
                 ]
               }

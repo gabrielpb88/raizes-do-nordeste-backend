@@ -17,6 +17,8 @@ export const STATUS_PEDIDO = [
 
 export type StatusPedido = (typeof STATUS_PEDIDO)[number];
 
+export const STATUS_NA_FILA_DA_COZINHA: readonly StatusPedido[] = ['PAGAMENTO_APROVADO', 'EM_PREPARO'];
+
 export interface DadosNovoPedido {
   unidadeId: number;
   canalPedido: CanalPedido;

@@ -1,26 +1,48 @@
-import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Query } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiConflictResponse,
   ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
+  ApiOkResponse,
   ApiOperation,
   ApiTags,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import type { UsuarioAutenticado } from '../../shared/domain/usuario-autenticado';
 import { AutenticacaoOpcional } from '../../shared/interfaces/auth/autenticacao-opcional.decorator';
+import { Autenticado } from '../../shared/interfaces/auth/autenticado.decorator';
 import { UsuarioLogado } from '../../shared/interfaces/auth/usuario-logado.decorator';
 import { RespostaErroDto } from '../../shared/interfaces/erros/resposta-erro.dto';
+import { ParseIdPipe } from '../../shared/interfaces/validacao/parse-id.pipe';
+import { BuscarPedidoUseCase } from '../app/buscar-pedido.use-case';
 import { CriarPedidoUseCase } from '../app/criar-pedido.use-case';
+import { ListarFilaDaCozinhaUseCase } from '../app/listar-fila-da-cozinha.use-case';
+import { ListarPedidosUseCase } from '../app/listar-pedidos.use-case';
 import { CriarPedidoDto } from './criar-pedido.dto';
-import { PedidoDto } from './pedido.dto';
+import { ConsultarFilaDto, ListarPedidosDto } from './listar-pedidos.dto';
+import { FilaPaginadaDto, PedidoDetalhadoDto, PedidoDto, PedidoNaFilaDto, PedidosPaginadosDto } from './pedido.dto';
+
+const UNIDADE_NAO_ENCONTRADA = {
+  type: RespostaErroDto,
+  description: 'Unidade do filtro não encontrada (UNIDADE_NAO_ENCONTRADA)',
+};
+
+const DADOS_INVALIDOS = {
+  type: RespostaErroDto,
+  description: 'Parâmetros inválidos (VALIDATION_ERROR)',
+};
 
 @ApiTags('pedidos')
 @Controller('pedidos')
 export class PedidosController {
-  constructor(private readonly criarPedido: CriarPedidoUseCase) {}
+  constructor(
+    private readonly criarPedido: CriarPedidoUseCase,
+    private readonly listarPedidos: ListarPedidosUseCase,
+    private readonly listarFilaDaCozinha: ListarFilaDaCozinhaUseCase,
+    private readonly buscarPedido: BuscarPedidoUseCase,
+  ) {}
 
   @Post()
   @AutenticacaoOpcional()
@@ -58,5 +80,74 @@ export class PedidosController {
     @Body() dados: CriarPedidoDto,
   ): Promise<PedidoDto> {
     return PedidoDto.dePedido(await this.criarPedido.executar(usuario ?? null, dados.paraDadosPedido()));
+  }
+
+  @Get()
+  @Autenticado()
+  @ApiOperation({
+    summary: 'Lista pedidos',
+    description:
+      'Paginado, do mais recente para o mais antigo, com filtros opcionais por unidade, canalPedido e status. CLIENTE vê só os próprios pedidos; ATENDENTE, COZINHA e GERENTE, os da própria unidade; ADMIN, os da rede toda (RN12).',
+  })
+  @ApiOkResponse({ type: PedidosPaginadosDto })
+  @ApiForbiddenResponse({
+    type: RespostaErroDto,
+    description: 'Funcionário filtrando outra unidade (ACESSO_NEGADO)',
+  })
+  @ApiNotFoundResponse(UNIDADE_NAO_ENCONTRADA)
+  @ApiUnprocessableEntityResponse(DADOS_INVALIDOS)
+  async listar(
+    @UsuarioLogado() usuario: UsuarioAutenticado,
+    @Query() consulta: ListarPedidosDto,
+  ): Promise<PedidosPaginadosDto> {
+    const resultado = await this.listarPedidos.executar(usuario, consulta.paraConsulta(), consulta.paraPaginacao());
+
+    return { ...resultado, itens: resultado.itens.map((pedido) => PedidoDto.dePedido(pedido)) };
+  }
+
+  @Get('fila')
+  @Autenticado('ADMIN', 'GERENTE', 'ATENDENTE', 'COZINHA')
+  @ApiOperation({
+    summary: 'Consulta a fila da cozinha',
+    description:
+      'Pedidos em PAGAMENTO_APROVADO e EM_PREPARO, do mais antigo para o mais novo, com itens e quantidades, sem valores nem cliente. A equipe vê a fila da própria unidade; ADMIN, de qualquer unidade (RN12).',
+  })
+  @ApiOkResponse({ type: FilaPaginadaDto })
+  @ApiNotFoundResponse(UNIDADE_NAO_ENCONTRADA)
+  @ApiUnprocessableEntityResponse(DADOS_INVALIDOS)
+  async consultarFila(
+    @UsuarioLogado() usuario: UsuarioAutenticado,
+    @Query() consulta: ConsultarFilaDto,
+  ): Promise<FilaPaginadaDto> {
+    const resultado = await this.listarFilaDaCozinha.executar(usuario, consulta.unidadeId, consulta.paraPaginacao());
+
+    return { ...resultado, itens: resultado.itens.map((pedido) => PedidoNaFilaDto.dePedido(pedido)) };
+  }
+
+  @Get(':id')
+  @Autenticado()
+  @ApiOperation({
+    summary: 'Consulta um pedido com o histórico de status',
+    description:
+      'CLIENTE consulta só os próprios pedidos; ATENDENTE, COZINHA e GERENTE, os da própria unidade; ADMIN, qualquer pedido (RN12). Pedidos feitos sem login no TOTEM são consultados pela equipe da unidade.',
+  })
+  @ApiOkResponse({ type: PedidoDetalhadoDto })
+  @ApiForbiddenResponse({
+    type: RespostaErroDto,
+    description: 'Pedido de outro cliente ou de outra unidade (ACESSO_NEGADO)',
+  })
+  @ApiNotFoundResponse({
+    type: RespostaErroDto,
+    description: 'Pedido não encontrado (PEDIDO_NAO_ENCONTRADO)',
+  })
+  @ApiUnprocessableEntityResponse({
+    type: RespostaErroDto,
+    description: 'Id inválido (VALIDATION_ERROR)',
+  })
+  async buscar(
+    @UsuarioLogado() usuario: UsuarioAutenticado,
+    @Param('id', ParseIdPipe) id: number,
+  ): Promise<PedidoDetalhadoDto> {
+    return PedidoDetalhadoDto.dePedidoComHistorico(await this.buscarPedido.executar(usuario, id));
   }
 }

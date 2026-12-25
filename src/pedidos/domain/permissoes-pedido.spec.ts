@@ -1,8 +1,16 @@
 import { AcessoNegado } from '../../shared/domain/acesso-negado.error';
 import { UsuarioAutenticado } from '../../shared/domain/usuario-autenticado';
 import { LoginObrigatorio } from './login-obrigatorio.error';
-import { CanalPedido } from './pedido';
-import { clienteDoPedido, garantirPermissaoParaCriarPedido } from './permissoes-pedido';
+import { ItemPedido } from './item-pedido';
+import { CanalPedido, Pedido } from './pedido';
+import {
+  clienteDoPedido,
+  EscopoDosPedidos,
+  escopoDaConsultaDePedidos,
+  escopoDaFilaDaCozinha,
+  garantirPermissaoParaConsultarPedido,
+  garantirPermissaoParaCriarPedido,
+} from './permissoes-pedido';
 
 const UNIDADE_ID = 1;
 
@@ -42,4 +50,78 @@ describe('garantirPermissaoParaCriarPedido', () => {
     expect(clienteDoPedido(atendente)).toBeNull();
     expect(clienteDoPedido(null)).toBeNull();
   });
+});
+
+const casosDeEscopo: {
+  descricao: string;
+  ator: UsuarioAutenticado;
+  unidadeId?: number;
+  escopo?: EscopoDosPedidos;
+}[] = [
+  {
+    descricao: 'CLIENTE vê só os próprios',
+    ator: cliente,
+    unidadeId: 2,
+    escopo: { unidadeId: 2, clienteId: cliente.id },
+  },
+  { descricao: 'ADMIN sem filtro vê a rede toda', ator: admin, escopo: { unidadeId: undefined } },
+  { descricao: 'COZINHA sem filtro vê a própria unidade', ator: cozinha, escopo: { unidadeId: UNIDADE_ID } },
+  { descricao: 'GERENTE filtrando outra unidade', ator: gerenteDeOutraUnidade, unidadeId: UNIDADE_ID },
+];
+
+describe('escopoDaConsultaDePedidos', () => {
+  for (const caso of casosDeEscopo) {
+    it(caso.descricao, () => {
+      const consultar = () => escopoDaConsultaDePedidos(caso.ator, caso.unidadeId);
+
+      if (caso.escopo) {
+        expect(consultar()).toEqual(caso.escopo);
+      } else {
+        expect(consultar).toThrow(AcessoNegado);
+      }
+    });
+  }
+
+  it('a fila da cozinha recusa o CLIENTE', () => {
+    expect(() => escopoDaFilaDaCozinha(cliente)).toThrow(AcessoNegado);
+    expect(escopoDaFilaDaCozinha(cozinha)).toEqual({ unidadeId: UNIDADE_ID });
+  });
+});
+
+const pedidoDoCliente = Pedido.restaurar({
+  id: 1,
+  unidadeId: UNIDADE_ID,
+  canalPedido: 'APP',
+  clienteId: cliente.id,
+  registradoPorId: cliente.id,
+  itens: [ItemPedido.restaurar({ produtoId: 1, nome: 'Cuscuz', quantidade: 1, precoUnitarioEmCentavos: 1000 })],
+  status: 'AGUARDANDO_PAGAMENTO',
+  subtotalEmCentavos: 1000,
+  descontoEmCentavos: 0,
+  totalEmCentavos: 1000,
+  criadoEm: new Date(),
+  atualizadoEm: new Date(),
+});
+
+const outroCliente: UsuarioAutenticado = { id: 9, perfil: 'CLIENTE', unidadeId: null };
+
+const casosDeConsulta: { descricao: string; ator: UsuarioAutenticado; permitido: boolean }[] = [
+  { descricao: 'o próprio CLIENTE', ator: cliente, permitido: true },
+  { descricao: 'outro CLIENTE', ator: outroCliente, permitido: false },
+  { descricao: 'COZINHA da unidade', ator: cozinha, permitido: true },
+  { descricao: 'GERENTE de outra unidade', ator: gerenteDeOutraUnidade, permitido: false },
+];
+
+describe('garantirPermissaoParaConsultarPedido', () => {
+  for (const caso of casosDeConsulta) {
+    it(`${caso.descricao}: ${caso.permitido ? 'permite' : 'recusa'}`, () => {
+      const verificar = () => garantirPermissaoParaConsultarPedido(caso.ator, pedidoDoCliente);
+
+      if (caso.permitido) {
+        expect(verificar).not.toThrow();
+      } else {
+        expect(verificar).toThrow(AcessoNegado);
+      }
+    });
+  }
 });
