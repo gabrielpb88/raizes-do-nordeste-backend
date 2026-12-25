@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "007fadce-5966-4c53-abce-bddf807292a1",
     "name": "Raízes do Nordeste API",
-    "description": "Requisições e testes da API da rede Raízes do Nordeste. Ajuste a variável baseUrl para a porta da API. Rode a coleção inteira, na ordem: as demais pastas usam os tokens obtidos na pasta auth e os ids guardados pelas anteriores. Os logins e o cardápio usam os dados do seed (npm run prisma:seed), como a categoria Juninos inativa e a Cocada esgotada na unidade Boa Viagem, e a senha de demonstração documentada no README. A pasta estoque movimenta só o produto criado pela própria coleção, sem alterar o estoque do seed. A pasta pedidos usa o mesmo produto: reativa o produto na unidade Boa Viagem e consome o saldo deixado pela pasta estoque. A pasta pagamentos paga os pedidos criados pela pasta pedidos. O gateway simulado alterna as respostas a cada cobrança (aprovada, recusada, sem resposta) e guarda a posição do ciclo enquanto a API está no ar; por isso, a pasta começa com o preparo do ciclo, que repõe o estoque, cria um pedido no TOTEM e o paga até o gateway não responder, para que a cobrança seguinte seja aprovada. Cada resposta ausente demora o tempo limite configurado na API.",
+    "description": "Requisições e testes da API da rede Raízes do Nordeste. Ajuste a variável baseUrl para a porta da API. Rode a coleção inteira, na ordem: as demais pastas usam os tokens obtidos na pasta auth e os ids guardados pelas anteriores. Os logins e o cardápio usam os dados do seed (npm run prisma:seed), como a categoria Juninos inativa e a Cocada esgotada na unidade Boa Viagem, e a senha de demonstração documentada no README. A pasta estoque movimenta só o produto criado pela própria coleção, sem alterar o estoque do seed. A pasta pedidos usa o mesmo produto: reativa o produto na unidade Boa Viagem e consome o saldo deixado pela pasta estoque. A pasta pagamentos paga os pedidos criados pela pasta pedidos. O gateway simulado alterna as respostas a cada cobrança (aprovada, recusada, sem resposta) e guarda a posição do ciclo enquanto a API está no ar; por isso, a pasta começa com o preparo do ciclo, que repõe o estoque, cria um pedido no TOTEM e o paga até o gateway não responder, para que a cobrança seguinte seja aprovada. Cada resposta ausente demora o tempo limite configurado na API. A pasta auditoria confere, pelo GET /auditoria (ADMIN), os registros da criação e do pagamento do pedido do APP e de uma movimentação de estoque.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "event": [
@@ -180,6 +180,14 @@
     },
     {
       "key": "tentativasPreparo",
+      "value": ""
+    },
+    {
+      "key": "movimentacaoAuditadaId",
+      "value": ""
+    },
+    {
+      "key": "requestIdAuditado",
       "value": ""
     }
   ],
@@ -8165,6 +8173,331 @@
                   "",
                   "pm.test('Detalhes do campo inválido', () => {",
                   "  pm.expect(pm.response.json().details[0].field).to.eql('formaPagamento');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "auditoria",
+      "item": [
+        {
+          "name": "ADMIN consulta a auditoria da criação e do pagamento do pedido",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auditoria?entidade=pedido&entidadeId={{pedidoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auditoria"
+              ],
+              "query": [
+                {
+                  "key": "entidade",
+                  "value": "pedido"
+                },
+                {
+                  "key": "entidadeId",
+                  "value": "{{pedidoId}}"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Criação e aprovação do pedido registradas, da mais recente para a mais antiga', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo.total).to.eql(2);",
+                  "  pm.expect(corpo.itens[0]).to.have.all.keys(['id', 'usuarioId', 'acao', 'entidade', 'entidadeId', 'dados', 'requestId', 'criadoEm']);",
+                  "  const [aprovacao, criacao] = corpo.itens;",
+                  "  pm.expect(aprovacao.acao).to.eql('STATUS_PEDIDO_ALTERADO');",
+                  "  pm.expect(aprovacao.dados.statusNovo).to.eql('PAGAMENTO_APROVADO');",
+                  "  pm.expect(criacao.acao).to.eql('PEDIDO_CRIADO');",
+                  "  pm.expect(criacao.entidadeId).to.eql(String(pm.collectionVariables.get('pedidoId')));",
+                  "  pm.expect(criacao.dados.canalPedido).to.eql('APP');",
+                  "  pm.expect(criacao.usuarioId).to.be.a('number');",
+                  "  pm.expect(aprovacao.usuarioId).to.eql(criacao.usuarioId);",
+                  "  pm.expect(criacao.requestId).to.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GERENTE registra entrada de estoque com X-Request-Id",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Request-Id",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/estoque/movimentacoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "estoque",
+                "movimentacoes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"unidadeId\": {{unidadeGerenteId}},\n  \"produtoId\": {{produtoId}},\n  \"tipo\": \"ENTRADA\",\n  \"quantidade\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenGerente}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test('Movimentação registrada e request id devolvido', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.collectionVariables.set('movimentacaoAuditadaId', corpo.id);",
+                  "  pm.collectionVariables.set('requestIdAuditado', pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(pm.response.headers.get('X-Request-Id')).to.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ADMIN consulta a auditoria da movimentação de estoque",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auditoria?entidade=movimentacao_estoque&entidadeId={{movimentacaoAuditadaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auditoria"
+              ],
+              "query": [
+                {
+                  "key": "entidade",
+                  "value": "movimentacao_estoque"
+                },
+                {
+                  "key": "entidadeId",
+                  "value": "{{movimentacaoAuditadaId}}"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Movimentação auditada com o request id da requisição', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo.total).to.eql(1);",
+                  "  const registro = corpo.itens[0];",
+                  "  pm.expect(registro.acao).to.eql('ESTOQUE_MOVIMENTADO');",
+                  "  pm.expect(registro.requestId).to.eql(pm.collectionVariables.get('requestIdAuditado'));",
+                  "  pm.expect(registro.dados.tipo).to.eql('ENTRADA');",
+                  "  pm.expect(registro.dados.quantidade).to.eql(1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CLIENTE consultar auditoria retorna 403",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auditoria",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auditoria"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCliente}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 403', () => {",
+                  "  pm.response.to.have.status(403);",
+                  "});",
+                  "",
+                  "pm.test('Erro FORBIDDEN', () => {",
+                  "  pm.expect(pm.response.json().error).to.eql('FORBIDDEN');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar auditoria sem token retorna 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auditoria",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auditoria"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 401', () => {",
+                  "  pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "pm.test('Erro UNAUTHORIZED', () => {",
+                  "  pm.expect(pm.response.json().error).to.eql('UNAUTHORIZED');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Auditoria com acao inválida retorna 422",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auditoria?acao=APAGADO",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auditoria"
+              ],
+              "query": [
+                {
+                  "key": "acao",
+                  "value": "APAGADO"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 422', () => {",
+                  "  pm.response.to.have.status(422);",
+                  "});",
+                  "",
+                  "pm.test('Erro VALIDATION_ERROR', () => {",
+                  "  pm.expect(pm.response.json().error).to.eql('VALIDATION_ERROR');",
+                  "});",
+                  "",
+                  "pm.test('Detalhes do filtro inválido', () => {",
+                  "  pm.expect(pm.response.json().details).to.eql([{ field: 'acao', issue: 'acao deve ser PEDIDO_CRIADO, ESTOQUE_MOVIMENTADO ou STATUS_PEDIDO_ALTERADO' }]);",
                   "});"
                 ]
               }

@@ -1,6 +1,8 @@
 import { BuscarProdutoUseCase } from '../../produtos/app/buscar-produto.use-case';
 import { Produto } from '../../produtos/domain/produto';
+import { Auditoria, PaginaAuditoria } from '../../shared/app/auditoria';
 import { UnitOfWork } from '../../shared/app/unit-of-work';
+import { EventoAuditoria } from '../../shared/domain/registro-auditoria';
 import { UsuarioAutenticado } from '../../shared/domain/usuario-autenticado';
 import { BuscarUnidadeUseCase } from '../../unidades/app/buscar-unidade.use-case';
 import { Unidade } from '../../unidades/domain/unidade';
@@ -8,6 +10,20 @@ import { EstoqueInsuficiente } from '../domain/estoque-insuficiente.error';
 import { EstoqueRepository, PaginaMovimentacoes, PaginaSaldos } from '../domain/estoque.repository';
 import { MovimentacaoEstoque } from '../domain/movimentacao-estoque';
 import { RegistrarMovimentacaoEstoqueUseCase } from './registrar-movimentacao-estoque.use-case';
+
+class AuditoriaEmMemoria extends Auditoria {
+  readonly eventos: EventoAuditoria[] = [];
+
+  registrar(evento: EventoAuditoria): Promise<void> {
+    this.eventos.push(evento);
+
+    return Promise.resolve();
+  }
+
+  listar(): Promise<PaginaAuditoria> {
+    return Promise.resolve({ itens: [], total: 0 });
+  }
+}
 
 class EstoqueRepositoryEmMemoria extends EstoqueRepository {
   readonly saldos = new Map<string, number>();
@@ -76,10 +92,12 @@ const atendente: UsuarioAutenticado = {
 
 describe('RegistrarMovimentacaoEstoqueUseCase', () => {
   let estoque: EstoqueRepositoryEmMemoria;
+  let auditoria: AuditoriaEmMemoria;
   let registrar: RegistrarMovimentacaoEstoqueUseCase;
 
   beforeEach(() => {
     estoque = new EstoqueRepositoryEmMemoria();
+    auditoria = new AuditoriaEmMemoria();
     registrar = new RegistrarMovimentacaoEstoqueUseCase(
       estoque,
       new UnitOfWorkImediata(),
@@ -89,10 +107,11 @@ describe('RegistrarMovimentacaoEstoqueUseCase', () => {
       {
         executar: (id: number) => Promise.resolve({ id } as Produto),
       } as BuscarProdutoUseCase,
+      auditoria,
     );
   });
 
-  it('registra a entrada com o usuário e devolve o novo saldo', async () => {
+  it('registra a entrada com o usuário, devolve o novo saldo e audita a movimentação', async () => {
     const resultado = await registrar.executar(atendente, {
       unidadeId: UNIDADE_ID,
       produtoId: PRODUTO_ID,
@@ -106,6 +125,15 @@ describe('RegistrarMovimentacaoEstoqueUseCase', () => {
       quantidade: 20,
       usuarioId: atendente.id,
     });
+    expect(auditoria.eventos).toEqual([
+      {
+        usuarioId: atendente.id,
+        acao: 'ESTOQUE_MOVIMENTADO',
+        entidade: 'movimentacao_estoque',
+        entidadeId: resultado.movimentacao.id,
+        dados: { unidadeId: UNIDADE_ID, produtoId: PRODUTO_ID, tipo: 'ENTRADA', quantidade: 20, saldo: 20 },
+      },
+    ]);
   });
 
   it('recusa a saída maior que o saldo, sem registrar a movimentação', async () => {

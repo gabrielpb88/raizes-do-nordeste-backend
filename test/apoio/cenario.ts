@@ -199,15 +199,13 @@ export class Cenario {
   }
 
   async encerrar(): Promise<void> {
-    await this.prisma.client.movimentacaoEstoque.deleteMany({
-      where: {
-        OR: [
-          { produtoId: { in: this.produtosCriados } },
-          { unidadeId: { in: this.unidadesCriadas } },
-          { usuarioId: { in: this.usuariosCriados } },
-        ],
-      },
-    });
+    const movimentacoesCriadas = {
+      OR: [
+        { produtoId: { in: this.produtosCriados } },
+        { unidadeId: { in: this.unidadesCriadas } },
+        { usuarioId: { in: this.usuariosCriados } },
+      ],
+    };
     const pedidosCriados = {
       OR: [
         { unidadeId: { in: this.unidadesCriadas } },
@@ -215,6 +213,11 @@ export class Cenario {
         { registradoPorId: { in: this.usuariosCriados } },
       ],
     };
+    await this.apagarAuditoria(
+      await this.prisma.client.pedido.findMany({ where: pedidosCriados, select: { id: true } }),
+      await this.prisma.client.movimentacaoEstoque.findMany({ where: movimentacoesCriadas, select: { id: true } }),
+    );
+    await this.prisma.client.movimentacaoEstoque.deleteMany({ where: movimentacoesCriadas });
     await this.prisma.client.pagamento.deleteMany({ where: { pedido: pedidosCriados } });
     await this.prisma.client.pedido.deleteMany({ where: pedidosCriados });
     await this.prisma.client.produtoUnidade.deleteMany({
@@ -235,5 +238,23 @@ export class Cenario {
       where: { id: { in: this.unidadesCriadas } },
     });
     await this.app.close();
+  }
+
+  private async apagarAuditoria(pedidos: { id: number }[], movimentacoes: { id: number }[]): Promise<void> {
+    const ids = (registros: { id: number }[]) => registros.map((registro) => String(registro.id));
+
+    await this.prisma.client.$transaction(async (transacao) => {
+      await transacao.$executeRaw`ALTER TABLE log_auditoria DISABLE TRIGGER log_auditoria_somente_inclusao`;
+      await transacao.logAuditoria.deleteMany({
+        where: {
+          OR: [
+            { usuarioId: { in: this.usuariosCriados } },
+            { entidade: 'pedido', entidadeId: { in: ids(pedidos) } },
+            { entidade: 'movimentacao_estoque', entidadeId: { in: ids(movimentacoes) } },
+          ],
+        },
+      });
+      await transacao.$executeRaw`ALTER TABLE log_auditoria ENABLE TRIGGER log_auditoria_somente_inclusao`;
+    });
   }
 }

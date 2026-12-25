@@ -3,6 +3,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { Pedido, StatusPedido } from '../../pedidos/domain/pedido';
 import { PedidoNaoEncontrado } from '../../pedidos/domain/pedido-nao-encontrado.error';
 import { PedidoRepository } from '../../pedidos/domain/pedido.repository';
+import { Auditoria } from '../../shared/app/auditoria';
 import { UnitOfWork } from '../../shared/app/unit-of-work';
 import { UsuarioAutenticado } from '../../shared/domain/usuario-autenticado';
 import { GatewayPagamento, GatewayDePagamentoTimeout, RespostaGateway } from '../domain/gateway-pagamento';
@@ -35,6 +36,7 @@ export class SolicitarPagamentoUseCase {
     private readonly pedidos: PedidoRepository,
     private readonly gateway: GatewayPagamento,
     private readonly unitOfWork: UnitOfWork,
+    private readonly auditoria: Auditoria,
     @Inject(TIMEOUT_GATEWAY_MS) private readonly timeoutMs: number,
   ) {}
 
@@ -42,7 +44,7 @@ export class SolicitarPagamentoUseCase {
     const tentativa = await this.unitOfWork.execute(() => this.abrirTentativa(ator, dados));
     const resposta = await this.obterResposta(tentativa);
 
-    return this.unitOfWork.execute(() => this.registrarResultado(tentativa.pagamento, resposta));
+    return this.unitOfWork.execute(() => this.registrarResultado(ator, tentativa.pagamento, resposta));
   }
 
   private async abrirTentativa(
@@ -100,6 +102,7 @@ export class SolicitarPagamentoUseCase {
   }
 
   private async registrarResultado(
+    ator: UsuarioAutenticado | null,
     tentativa: Pagamento,
     resposta: RespostaGateway | null,
   ): Promise<PagamentoSolicitado> {
@@ -116,6 +119,18 @@ export class SolicitarPagamentoUseCase {
     if (salvo.status === 'APROVADO') {
       pedido.aprovarPagamento();
       await this.salvarMudancaDeStatus(pedido);
+      await this.auditoria.registrar({
+        usuarioId: ator?.id ?? null,
+        acao: 'STATUS_PEDIDO_ALTERADO',
+        entidade: 'pedido',
+        entidadeId: pedido.id!,
+        dados: {
+          statusAnterior: 'AGUARDANDO_PAGAMENTO',
+          statusNovo: pedido.status,
+          pagamentoId: salvo.id,
+          tentativa: salvo.tentativa,
+        },
+      });
     }
 
     return { pagamento: salvo, statusPedido: pedido.status };

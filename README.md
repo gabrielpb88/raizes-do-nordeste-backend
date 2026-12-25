@@ -140,6 +140,12 @@ Os três casos respondem 201, com o resultado em `status` e o payload do gateway
 
 O pedido com cliente só é pago pelo próprio cliente. O de `BALCAO` é pago pelo ATENDENTE ou GERENTE da unidade, ou pelo ADMIN. O de `TOTEM` sem cliente é pago por eles ou sem token. Um pedido que já foi pago ou recusado responde 409 `PEDIDO_NAO_AGUARDA_PAGAMENTO`.
 
+## Auditoria
+
+As ações sensíveis ficam registradas na tabela `log_auditoria`: a criação de pedido (`PEDIDO_CRIADO`), a entrada ou saída manual de estoque (`ESTOQUE_MOVIMENTADO`) e a mudança de status do pedido pelo pagamento aprovado (`STATUS_PEDIDO_ALTERADO`). Cada registro guarda o usuário que fez a requisição (vazio no totem sem login), a data e hora, o `X-Request-Id` da requisição e um resumo da ação, sem dados pessoais. O registro é gravado na mesma transação da ação: se ela falha, nada é registrado.
+
+O log aceita apenas inclusão: uma trigger no banco recusa `UPDATE`, `DELETE` e `TRUNCATE`. O ADMIN consulta o log em `GET /auditoria`, paginado, com filtros opcionais `acao`, `entidade`, `entidadeId` e `usuarioId`.
+
 ## Testes
 
 ```bash
@@ -159,7 +165,7 @@ Para rodar pela linha de comando, com a API no ar:
 npx newman run docs/postman/raizes-do-nordeste.postman_collection.json --env-var baseUrl=http://localhost:3000
 ```
 
-A coleção pode ser executada mais de uma vez, mas os registros que ela cria (cliente, funcionário, unidade, categoria e produto com "Coleção" ou "Casa Forte" no nome, além das movimentações de estoque, dos pedidos e dos pagamentos desse produto) ficam no banco. Para voltar ao estado do seed, zere o banco e aplique de novo as migrations e o seed:
+A coleção pode ser executada mais de uma vez, mas os registros que ela cria (cliente, funcionário, unidade, categoria e produto com "Coleção" ou "Casa Forte" no nome, além das movimentações de estoque, dos pedidos e dos pagamentos desse produto, e os registros de auditoria dessas ações) ficam no banco. Para voltar ao estado do seed, zere o banco e aplique de novo as migrations e o seed:
 
 ```bash
 docker compose down -v && docker compose up -d banco

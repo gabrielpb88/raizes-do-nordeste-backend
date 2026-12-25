@@ -1,7 +1,9 @@
 import { EstoqueInsuficiente } from '../../estoque/domain/estoque-insuficiente.error';
 import { EstoqueRepository } from '../../estoque/domain/estoque.repository';
 import { MovimentacaoEstoque } from '../../estoque/domain/movimentacao-estoque';
+import { Auditoria, PaginaAuditoria } from '../../shared/app/auditoria';
 import { UnitOfWork } from '../../shared/app/unit-of-work';
+import { EventoAuditoria } from '../../shared/domain/registro-auditoria';
 import { UsuarioAutenticado } from '../../shared/domain/usuario-autenticado';
 import { BuscarUnidadeUseCase } from '../../unidades/app/buscar-unidade.use-case';
 import { Unidade } from '../../unidades/domain/unidade';
@@ -13,6 +15,20 @@ import { ProdutoIndisponivel } from '../domain/produto-indisponivel.error';
 import { ProdutoParaVenda } from '../domain/produto-para-venda';
 import { ProdutoParaVendaRepository } from '../domain/produto-para-venda.repository';
 import { CriarPedidoUseCase } from './criar-pedido.use-case';
+
+class AuditoriaEmMemoria extends Auditoria {
+  readonly eventos: EventoAuditoria[] = [];
+
+  registrar(evento: EventoAuditoria): Promise<void> {
+    this.eventos.push(evento);
+
+    return Promise.resolve();
+  }
+
+  listar(): Promise<PaginaAuditoria> {
+    return Promise.resolve({ itens: [], total: 0 });
+  }
+}
 
 class PedidoRepositoryEmMemoria extends PedidoRepository {
   readonly pedidos: Pedido[] = [];
@@ -123,6 +139,7 @@ function buscarUnidade(aberta: boolean): BuscarUnidadeUseCase {
 describe('CriarPedidoUseCase', () => {
   let pedidos: PedidoRepositoryEmMemoria;
   let estoque: EstoqueRepositoryEmMemoria;
+  let auditoria: AuditoriaEmMemoria;
 
   function criarUseCase(unidadeAberta = true): CriarPedidoUseCase {
     return new CriarPedidoUseCase(
@@ -135,11 +152,13 @@ describe('CriarPedidoUseCase', () => {
       estoque,
       new UnitOfWorkImediata(),
       buscarUnidade(unidadeAberta),
+      auditoria,
     );
   }
 
   beforeEach(() => {
     pedidos = new PedidoRepositoryEmMemoria();
+    auditoria = new AuditoriaEmMemoria();
     estoque = new EstoqueRepositoryEmMemoria(
       new Map([
         [CUSCUZ, 5],
@@ -148,7 +167,7 @@ describe('CriarPedidoUseCase', () => {
     );
   });
 
-  it('registra o pedido do cliente, o status inicial e a saída de estoque de cada item', async () => {
+  it('registra o pedido do cliente, o status inicial, a saída de estoque de cada item e a auditoria', async () => {
     const pedido = await criarUseCase().executar(cliente, {
       unidadeId: UNIDADE_ID,
       canalPedido: 'APP',
@@ -167,6 +186,23 @@ describe('CriarPedidoUseCase', () => {
       [SUCO, 'SAIDA', 1, 1],
     ]);
     expect([...estoque.saldos.values()]).toEqual([3, 0]);
+    expect(auditoria.eventos).toEqual([
+      {
+        usuarioId: cliente.id,
+        acao: 'PEDIDO_CRIADO',
+        entidade: 'pedido',
+        entidadeId: 1,
+        dados: {
+          unidadeId: UNIDADE_ID,
+          canalPedido: 'APP',
+          itens: [
+            { produtoId: CUSCUZ, quantidade: 2 },
+            { produtoId: SUCO, quantidade: 1 },
+          ],
+          totalEmCentavos: 3730,
+        },
+      },
+    ]);
   });
 
   const casosRecusados = [

@@ -58,6 +58,7 @@ model Usuario {
   pedidos              Pedido[]                @relation("PedidoCliente")
   pedidosRegistrados   Pedido[]                @relation("PedidoRegistradoPor")
   mudancasDeStatus     PedidoStatusHistorico[]
+  registrosAuditoria   LogAuditoria[]
 
   @@index([unidadeId, perfil])
   @@map("usuario")
@@ -245,4 +246,21 @@ model Pagamento {
 
   @@unique([pedidoId, tentativa])
   @@map("pagamento")
+}
+
+model LogAuditoria {
+  id         Int      @id @default(autoincrement())
+  usuarioId  Int?     @map("usuario_id")
+  acao       String   @db.VarChar(50)
+  entidade   String   @db.VarChar(50)
+  entidadeId String   @map("entidade_id") @db.VarChar(50)
+  dados      Json?
+  requestId  String   @map("request_id") @db.Uuid
+  criadoEm   DateTime @default(now()) @map("criado_em") @db.Timestamptz(3)
+  usuario    Usuario? @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+
+  @@index([entidade, entidadeId])
+  @@index([usuarioId])
+  @@index([acao, criadoEm])
+  @@map("log_auditoria")
 }

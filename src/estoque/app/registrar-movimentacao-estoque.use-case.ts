@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { BuscarProdutoUseCase } from '../../produtos/app/buscar-produto.use-case';
+import { Auditoria } from '../../shared/app/auditoria';
 import { UnitOfWork } from '../../shared/app/unit-of-work';
 import { UsuarioAutenticado } from '../../shared/domain/usuario-autenticado';
 import { BuscarUnidadeUseCase } from '../../unidades/app/buscar-unidade.use-case';
@@ -27,6 +28,7 @@ export class RegistrarMovimentacaoEstoqueUseCase {
     private readonly unitOfWork: UnitOfWork,
     private readonly buscarUnidade: BuscarUnidadeUseCase,
     private readonly buscarProduto: BuscarProdutoUseCase,
+    private readonly auditoria: Auditoria,
   ) {}
 
   async executar(ator: UsuarioAutenticado, dados: DadosMovimentacaoManual): Promise<MovimentacaoRegistrada> {
@@ -49,10 +51,23 @@ export class RegistrarMovimentacaoEstoqueUseCase {
         throw new EstoqueInsuficiente(movimentacao.produtoId);
       }
 
-      return {
-        movimentacao: await this.estoque.salvarMovimentacao(movimentacao),
-        saldo,
-      };
+      const salva = await this.estoque.salvarMovimentacao(movimentacao);
+
+      await this.auditoria.registrar({
+        usuarioId: ator.id,
+        acao: 'ESTOQUE_MOVIMENTADO',
+        entidade: 'movimentacao_estoque',
+        entidadeId: salva.id!,
+        dados: {
+          unidadeId: salva.unidadeId,
+          produtoId: salva.produtoId,
+          tipo: salva.tipo,
+          quantidade: salva.quantidade,
+          saldo,
+        },
+      });
+
+      return { movimentacao: salva, saldo };
     });
   }
 }

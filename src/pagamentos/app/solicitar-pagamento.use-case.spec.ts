@@ -2,7 +2,9 @@ import { MudancaDeStatus } from '../../pedidos/domain/mudanca-de-status';
 import { Pedido, PropriedadesPedido } from '../../pedidos/domain/pedido';
 import { PedidoNaoAguardaPagamento } from '../../pedidos/domain/pedido-nao-aguarda-pagamento.error';
 import { PedidoRepository } from '../../pedidos/domain/pedido.repository';
+import { Auditoria, PaginaAuditoria } from '../../shared/app/auditoria';
 import { UnitOfWork } from '../../shared/app/unit-of-work';
+import { EventoAuditoria } from '../../shared/domain/registro-auditoria';
 import { UsuarioAutenticado } from '../../shared/domain/usuario-autenticado';
 import { Cobranca, GatewayPagamento, RespostaGateway } from '../domain/gateway-pagamento';
 import { Pagamento } from '../domain/pagamento';
@@ -109,6 +111,20 @@ class GatewayFalso extends GatewayPagamento {
   }
 }
 
+class AuditoriaEmMemoria extends Auditoria {
+  readonly eventos: EventoAuditoria[] = [];
+
+  registrar(evento: EventoAuditoria): Promise<void> {
+    this.eventos.push(evento);
+
+    return Promise.resolve();
+  }
+
+  listar(): Promise<PaginaAuditoria> {
+    return Promise.resolve({ itens: [], total: 0 });
+  }
+}
+
 class UnitOfWorkImediata extends UnitOfWork {
   execute<T>(trabalho: () => Promise<T>): Promise<T> {
     return trabalho();
@@ -119,6 +135,7 @@ describe('SolicitarPagamentoUseCase', () => {
   let pedidos: PedidoRepositoryEmMemoria;
   let pagamentos: PagamentoRepositoryEmMemoria;
   let gateway: GatewayFalso;
+  let auditoria: AuditoriaEmMemoria;
   let useCase: SolicitarPagamentoUseCase;
 
   function solicitar(pedidoId = PEDIDO_ID) {
@@ -129,10 +146,11 @@ describe('SolicitarPagamentoUseCase', () => {
     pedidos = new PedidoRepositoryEmMemoria();
     pagamentos = new PagamentoRepositoryEmMemoria();
     gateway = new GatewayFalso();
-    useCase = new SolicitarPagamentoUseCase(pagamentos, pedidos, gateway, new UnitOfWorkImediata(), 20);
+    auditoria = new AuditoriaEmMemoria();
+    useCase = new SolicitarPagamentoUseCase(pagamentos, pedidos, gateway, new UnitOfWorkImediata(), auditoria, 20);
   });
 
-  it('aprovação muda o pedido para PAGAMENTO_APROVADO e impede novo pagamento', async () => {
+  it('aprovação muda o pedido para PAGAMENTO_APROVADO, é auditada em nome de quem pagou e impede novo pagamento', async () => {
     const { pagamento, statusPedido } = await solicitar();
 
     expect(pagamento).toMatchObject({ status: 'APROVADO', tentativa: 1, valorEmCentavos: 2980 });
@@ -143,6 +161,20 @@ describe('SolicitarPagamentoUseCase', () => {
         statusAnterior: 'AGUARDANDO_PAGAMENTO',
         statusNovo: 'PAGAMENTO_APROVADO',
         usuarioId: null,
+      },
+    ]);
+    expect(auditoria.eventos).toEqual([
+      {
+        usuarioId: cliente.id,
+        acao: 'STATUS_PEDIDO_ALTERADO',
+        entidade: 'pedido',
+        entidadeId: PEDIDO_ID,
+        dados: {
+          statusAnterior: 'AGUARDANDO_PAGAMENTO',
+          statusNovo: 'PAGAMENTO_APROVADO',
+          pagamentoId: pagamento.id,
+          tentativa: 1,
+        },
       },
     ]);
     await expect(solicitar()).rejects.toThrow(PedidoNaoAguardaPagamento);

@@ -114,7 +114,7 @@ describe('Pagamentos (e2e)', () => {
 
   afterAll(() => cenario.encerrar());
 
-  it('pagamento aprovado registra a transação e muda o pedido para PAGAMENTO_APROVADO', async () => {
+  it('pagamento aprovado registra a transação, muda o pedido para PAGAMENTO_APROVADO e é auditado', async () => {
     await prepararProximaCobranca('APROVADO');
     const pedido = await criarPedido('APP', cliente.token);
 
@@ -132,6 +132,16 @@ describe('Pagamentos (e2e)', () => {
     expect(await buscarHistorico(pedido.id)).toMatchObject([
       { statusAnterior: null, statusNovo: 'AGUARDANDO_PAGAMENTO' },
       { statusAnterior: 'AGUARDANDO_PAGAMENTO', statusNovo: 'PAGAMENTO_APROVADO', usuarioId: null },
+    ]);
+    expect(
+      await cenario.prisma.client.logAuditoria.findMany({
+        where: { entidade: 'pedido', entidadeId: String(pedido.id), acao: 'STATUS_PEDIDO_ALTERADO' },
+      }),
+    ).toMatchObject([
+      {
+        usuarioId: cliente.id,
+        dados: { statusAnterior: 'AGUARDANDO_PAGAMENTO', statusNovo: 'PAGAMENTO_APROVADO', tentativa: 1 },
+      },
     ]);
 
     const repetido = await enviar('/pagamentos', { pedidoId: pedido.id, formaPagamento: 'PIX' }, cliente.token).expect(

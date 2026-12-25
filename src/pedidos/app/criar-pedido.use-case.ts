@@ -3,6 +3,7 @@ import { EstoqueInsuficiente } from '../../estoque/domain/estoque-insuficiente.e
 import { EstoqueRepository } from '../../estoque/domain/estoque.repository';
 import { MovimentacaoEstoque } from '../../estoque/domain/movimentacao-estoque';
 import { ProdutoNaoEncontrado } from '../../produtos/domain/produto-nao-encontrado.error';
+import { Auditoria } from '../../shared/app/auditoria';
 import { UnitOfWork } from '../../shared/app/unit-of-work';
 import { UsuarioAutenticado } from '../../shared/domain/usuario-autenticado';
 import { BuscarUnidadeUseCase } from '../../unidades/app/buscar-unidade.use-case';
@@ -34,6 +35,7 @@ export class CriarPedidoUseCase {
     private readonly estoque: EstoqueRepository,
     private readonly unitOfWork: UnitOfWork,
     private readonly buscarUnidade: BuscarUnidadeUseCase,
+    private readonly auditoria: Auditoria,
   ) {}
 
   async executar(ator: UsuarioAutenticado | null, dados: DadosPedidoSolicitado): Promise<Pedido> {
@@ -79,6 +81,19 @@ export class CriarPedidoUseCase {
       for (const item of itensEmOrdem) {
         await this.baixarEstoque(salvo, item);
       }
+
+      await this.auditoria.registrar({
+        usuarioId: ator?.id ?? null,
+        acao: 'PEDIDO_CRIADO',
+        entidade: 'pedido',
+        entidadeId: salvo.id!,
+        dados: {
+          unidadeId: salvo.unidadeId,
+          canalPedido: salvo.canalPedido,
+          itens: itensEmOrdem.map((item) => ({ produtoId: item.produtoId, quantidade: item.quantidade })),
+          totalEmCentavos: salvo.totalEmCentavos,
+        },
+      });
 
       return salvo;
     });
