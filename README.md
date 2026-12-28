@@ -135,6 +135,26 @@ Os pedidos feitos no `TOTEM` sem login são consultados pela equipe da unidade.
 
 Sem `unidadeId`, a listagem e a fila mostram a própria unidade para a equipe e a rede toda para o ADMIN. Um funcionário que filtra outra unidade, ou que consulta um pedido de outra unidade, recebe 403 `ACESSO_NEGADO`. O mesmo vale para o cliente que consulta o pedido de outra pessoa.
 
+### Atualização de status
+
+A equipe avança o pedido em `PATCH /pedidos/{id}/status`, um passo por vez, na ordem `PAGAMENTO_APROVADO` → `EM_PREPARO` → `PRONTO` → `ENTREGUE`:
+
+```json
+{ "status": "EM_PREPARO" }
+```
+
+| Status novo  | Quem muda                  |
+| ------------ | -------------------------- |
+| `EM_PREPARO` | COZINHA, GERENTE e ADMIN   |
+| `PRONTO`     | COZINHA, GERENTE e ADMIN   |
+| `ENTREGUE`   | ATENDENTE, GERENTE e ADMIN |
+
+- A equipe altera só pedidos da própria unidade, e o ADMIN, de qualquer unidade.
+- `PAGAMENTO_APROVADO` é definido pelo pagamento, e não por essa rota.
+- Pular uma etapa, voltar ou repetir o status atual dá 409 `TRANSICAO_DE_STATUS_INVALIDA`.
+- Um perfil sem permissão para o status pedido, ou um funcionário de outra unidade, recebe 403 `ACESSO_NEGADO`.
+- Cada mudança entra no histórico de status do pedido e no log de auditoria, com o usuário que a fez.
+
 ## Pagamentos
 
 Depois de criar o pedido, solicite o pagamento em `POST /pagamentos`. O gateway de pagamentos é simulado (mock), e nenhuma cobrança real é feita:

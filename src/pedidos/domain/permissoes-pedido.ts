@@ -3,11 +3,17 @@ import { garantirAcessoAUnidade, podeAcessarUnidade } from '../../shared/domain/
 import { Perfil } from '../../shared/domain/perfil';
 import { UsuarioAutenticado } from '../../shared/domain/usuario-autenticado';
 import { LoginObrigatorio } from './login-obrigatorio.error';
-import { CanalPedido, Pedido } from './pedido';
+import { CanalPedido, Pedido, StatusAlteravelPelaEquipe } from './pedido';
 
 export const PERFIS_QUE_REGISTRAM_NO_BALCAO: readonly Perfil[] = ['ADMIN', 'GERENTE', 'ATENDENTE'];
 
 export const PERFIS_QUE_VEEM_A_FILA: readonly Perfil[] = ['ADMIN', 'GERENTE', 'ATENDENTE', 'COZINHA'];
+
+export const PERFIS_POR_STATUS: Record<StatusAlteravelPelaEquipe, readonly Perfil[]> = {
+  EM_PREPARO: ['ADMIN', 'GERENTE', 'COZINHA'],
+  PRONTO: ['ADMIN', 'GERENTE', 'COZINHA'],
+  ENTREGUE: ['ADMIN', 'GERENTE', 'ATENDENTE'],
+};
 
 export interface EscopoDosPedidos {
   unidadeId?: number;
@@ -84,4 +90,16 @@ export function garantirPermissaoParaConsultarPedido(ator: UsuarioAutenticado, p
   if (ator.perfil !== 'CLIENTE') {
     garantirAcessoAUnidade(ator, pedido.unidadeId);
   }
+}
+
+export function garantirPermissaoParaAlterarStatus(
+  ator: UsuarioAutenticado,
+  pedido: Pedido,
+  novo: StatusAlteravelPelaEquipe,
+): void {
+  if (!PERFIS_POR_STATUS[novo].includes(ator.perfil)) {
+    throw new AcessoNegado(`O perfil ${ator.perfil} não pode mudar o pedido para ${novo}.`);
+  }
+
+  garantirAcessoAUnidade(ator, pedido.unidadeId);
 }

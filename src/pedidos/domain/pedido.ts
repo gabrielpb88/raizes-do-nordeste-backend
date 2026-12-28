@@ -1,5 +1,6 @@
 import { ItemPedido } from './item-pedido';
 import { PedidoNaoAguardaPagamento } from './pedido-nao-aguarda-pagamento.error';
+import { TransicaoDeStatusInvalida } from './transicao-de-status-invalida.error';
 
 export const CANAIS_PEDIDO = ['APP', 'TOTEM', 'BALCAO', 'PICKUP', 'WEB'] as const;
 
@@ -18,6 +19,16 @@ export const STATUS_PEDIDO = [
 export type StatusPedido = (typeof STATUS_PEDIDO)[number];
 
 export const STATUS_NA_FILA_DA_COZINHA: readonly StatusPedido[] = ['PAGAMENTO_APROVADO', 'EM_PREPARO'];
+
+export const STATUS_ALTERAVEIS_PELA_EQUIPE = ['EM_PREPARO', 'PRONTO', 'ENTREGUE'] as const;
+
+export type StatusAlteravelPelaEquipe = (typeof STATUS_ALTERAVEIS_PELA_EQUIPE)[number];
+
+const STATUS_ANTERIOR: Record<StatusAlteravelPelaEquipe, StatusPedido> = {
+  EM_PREPARO: 'PAGAMENTO_APROVADO',
+  PRONTO: 'EM_PREPARO',
+  ENTREGUE: 'PRONTO',
+};
 
 export interface DadosNovoPedido {
   unidadeId: number;
@@ -110,6 +121,14 @@ export class Pedido {
   aprovarPagamento(): void {
     this.garantirAguardandoPagamento();
     this.dados.status = 'PAGAMENTO_APROVADO';
+  }
+
+  avancarPara(novo: StatusAlteravelPelaEquipe): void {
+    if (this.dados.status !== STATUS_ANTERIOR[novo]) {
+      throw new TransicaoDeStatusInvalida(this.dados.status, novo);
+    }
+
+    this.dados.status = novo;
   }
 
   get subtotalEmCentavos(): number {

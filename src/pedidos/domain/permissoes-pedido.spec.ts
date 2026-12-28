@@ -2,12 +2,13 @@ import { AcessoNegado } from '../../shared/domain/acesso-negado.error';
 import { UsuarioAutenticado } from '../../shared/domain/usuario-autenticado';
 import { LoginObrigatorio } from './login-obrigatorio.error';
 import { ItemPedido } from './item-pedido';
-import { CanalPedido, Pedido } from './pedido';
+import { CanalPedido, Pedido, StatusAlteravelPelaEquipe } from './pedido';
 import {
   clienteDoPedido,
   EscopoDosPedidos,
   escopoDaConsultaDePedidos,
   escopoDaFilaDaCozinha,
+  garantirPermissaoParaAlterarStatus,
   garantirPermissaoParaConsultarPedido,
   garantirPermissaoParaCriarPedido,
 } from './permissoes-pedido';
@@ -116,6 +117,39 @@ describe('garantirPermissaoParaConsultarPedido', () => {
   for (const caso of casosDeConsulta) {
     it(`${caso.descricao}: ${caso.permitido ? 'permite' : 'recusa'}`, () => {
       const verificar = () => garantirPermissaoParaConsultarPedido(caso.ator, pedidoDoCliente);
+
+      if (caso.permitido) {
+        expect(verificar).not.toThrow();
+      } else {
+        expect(verificar).toThrow(AcessoNegado);
+      }
+    });
+  }
+});
+
+const casosDeStatus: {
+  descricao: string;
+  ator: UsuarioAutenticado;
+  status: StatusAlteravelPelaEquipe;
+  permitido: boolean;
+}[] = [
+  { descricao: 'COZINHA marca EM_PREPARO', ator: cozinha, status: 'EM_PREPARO', permitido: true },
+  { descricao: 'COZINHA marca ENTREGUE', ator: cozinha, status: 'ENTREGUE', permitido: false },
+  { descricao: 'ATENDENTE marca ENTREGUE', ator: atendente, status: 'ENTREGUE', permitido: true },
+  { descricao: 'ATENDENTE marca PRONTO', ator: atendente, status: 'PRONTO', permitido: false },
+  {
+    descricao: 'GERENTE de outra unidade marca PRONTO',
+    ator: gerenteDeOutraUnidade,
+    status: 'PRONTO',
+    permitido: false,
+  },
+  { descricao: 'ADMIN marca PRONTO em qualquer unidade', ator: admin, status: 'PRONTO', permitido: true },
+];
+
+describe('garantirPermissaoParaAlterarStatus', () => {
+  for (const caso of casosDeStatus) {
+    it(`${caso.descricao}: ${caso.permitido ? 'permite' : 'recusa'}`, () => {
+      const verificar = () => garantirPermissaoParaAlterarStatus(caso.ator, pedidoDoCliente, caso.status);
 
       if (caso.permitido) {
         expect(verificar).not.toThrow();

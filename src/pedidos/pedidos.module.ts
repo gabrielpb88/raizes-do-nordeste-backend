@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { EstoqueModule } from '../estoque/estoque.module';
 import { UnidadesModule } from '../unidades/unidades.module';
+import { AlterarStatusPedidoUseCase } from './app/alterar-status-pedido.use-case';
 import { BuscarPedidoUseCase } from './app/buscar-pedido.use-case';
 import { CriarPedidoUseCase } from './app/criar-pedido.use-case';
 import { ListarFilaDaCozinhaUseCase } from './app/listar-fila-da-cozinha.use-case';
@@ -19,6 +20,7 @@ import { PedidosController } from './interfaces/pedidos.controller';
     ListarPedidosUseCase,
     ListarFilaDaCozinhaUseCase,
     BuscarPedidoUseCase,
+    AlterarStatusPedidoUseCase,
     { provide: PedidoRepository, useClass: PrismaPedidoRepository },
     {
       provide: ProdutoParaVendaRepository,

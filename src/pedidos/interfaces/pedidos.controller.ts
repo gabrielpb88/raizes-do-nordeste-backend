@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, Patch, Post, Query } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiConflictResponse,
@@ -16,10 +16,12 @@ import { Autenticado } from '../../shared/interfaces/auth/autenticado.decorator'
 import { UsuarioLogado } from '../../shared/interfaces/auth/usuario-logado.decorator';
 import { RespostaErroDto } from '../../shared/interfaces/erros/resposta-erro.dto';
 import { ParseIdPipe } from '../../shared/interfaces/validacao/parse-id.pipe';
+import { AlterarStatusPedidoUseCase } from '../app/alterar-status-pedido.use-case';
 import { BuscarPedidoUseCase } from '../app/buscar-pedido.use-case';
 import { CriarPedidoUseCase } from '../app/criar-pedido.use-case';
 import { ListarFilaDaCozinhaUseCase } from '../app/listar-fila-da-cozinha.use-case';
 import { ListarPedidosUseCase } from '../app/listar-pedidos.use-case';
+import { AlterarStatusPedidoDto } from './alterar-status-pedido.dto';
 import { CriarPedidoDto } from './criar-pedido.dto';
 import { ConsultarFilaDto, ListarPedidosDto } from './listar-pedidos.dto';
 import { FilaPaginadaDto, PedidoDetalhadoDto, PedidoDto, PedidoNaFilaDto, PedidosPaginadosDto } from './pedido.dto';
@@ -42,6 +44,7 @@ export class PedidosController {
     private readonly listarPedidos: ListarPedidosUseCase,
     private readonly listarFilaDaCozinha: ListarFilaDaCozinhaUseCase,
     private readonly buscarPedido: BuscarPedidoUseCase,
+    private readonly alterarStatusPedido: AlterarStatusPedidoUseCase,
   ) {}
 
   @Post()
@@ -149,5 +152,41 @@ export class PedidosController {
     @Param('id', ParseIdPipe) id: number,
   ): Promise<PedidoDetalhadoDto> {
     return PedidoDetalhadoDto.dePedidoComHistorico(await this.buscarPedido.executar(usuario, id));
+  }
+
+  @Patch(':id/status')
+  @Autenticado('ADMIN', 'GERENTE', 'ATENDENTE', 'COZINHA')
+  @ApiOperation({
+    summary: 'Avança o status do pedido',
+    description:
+      'Segue a ordem PAGAMENTO_APROVADO → EM_PREPARO → PRONTO → ENTREGUE (RN05), um passo por vez. COZINHA muda para EM_PREPARO e PRONTO; ATENDENTE, para ENTREGUE; GERENTE e ADMIN fazem qualquer uma dessas transições. A equipe altera só pedidos da própria unidade, e o ADMIN, de qualquer unidade (RN12). PAGAMENTO_APROVADO é definido pelo pagamento, e o cancelamento tem rota própria.',
+  })
+  @ApiOkResponse({ type: PedidoDto })
+  @ApiBadRequestResponse({
+    type: RespostaErroDto,
+    description: 'Corpo da requisição não é um JSON válido (BAD_REQUEST)',
+  })
+  @ApiForbiddenResponse({
+    type: RespostaErroDto,
+    description: 'Perfil sem permissão para esse status, ou pedido de outra unidade (ACESSO_NEGADO)',
+  })
+  @ApiNotFoundResponse({
+    type: RespostaErroDto,
+    description: 'Pedido não encontrado (PEDIDO_NAO_ENCONTRADO)',
+  })
+  @ApiConflictResponse({
+    type: RespostaErroDto,
+    description: 'Status fora da ordem, como pular uma etapa ou voltar (TRANSICAO_DE_STATUS_INVALIDA)',
+  })
+  @ApiUnprocessableEntityResponse({
+    type: RespostaErroDto,
+    description: 'Id inválido, ou status ausente ou diferente de EM_PREPARO, PRONTO e ENTREGUE (VALIDATION_ERROR)',
+  })
+  async alterarStatus(
+    @UsuarioLogado() usuario: UsuarioAutenticado,
+    @Param('id', ParseIdPipe) id: number,
+    @Body() dados: AlterarStatusPedidoDto,
+  ): Promise<PedidoDto> {
+    return PedidoDto.dePedido(await this.alterarStatusPedido.executar(usuario, id, dados.status));
   }
 }
