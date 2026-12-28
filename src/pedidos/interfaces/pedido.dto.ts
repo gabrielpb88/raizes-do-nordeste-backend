@@ -72,6 +72,22 @@ export class PedidoDto {
   @ApiProperty({ example: '2026-12-19T12:00:00.000Z' })
   criadoEm!: string;
 
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    example: null,
+    description: 'Motivo informado no cancelamento; null se o pedido não foi cancelado ou foi cancelado sem motivo',
+  })
+  motivoCancelamento!: string | null;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    example: null,
+    description: 'Data e hora do cancelamento; null se o pedido não foi cancelado',
+  })
+  canceladoEm!: string | null;
+
   static dePedido(pedido: Pedido): PedidoDto {
     return {
       id: pedido.id!,
@@ -84,6 +100,8 @@ export class PedidoDto {
       desconto: centavosParaReais(pedido.descontoEmCentavos),
       total: centavosParaReais(pedido.totalEmCentavos),
       criadoEm: pedido.criadoEm!.toISOString(),
+      motivoCancelamento: pedido.motivoCancelamento,
+      canceladoEm: pedido.canceladoEm?.toISOString() ?? null,
     };
   }
 }

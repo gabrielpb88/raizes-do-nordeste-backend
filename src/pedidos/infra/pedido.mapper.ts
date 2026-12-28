@@ -25,6 +25,8 @@ export function toDomain(registro: RegistroPedido): Pedido {
     subtotalEmCentavos: decimalParaCentavos(registro.subtotal),
     descontoEmCentavos: decimalParaCentavos(registro.desconto),
     totalEmCentavos: decimalParaCentavos(registro.total),
+    motivoCancelamento: registro.motivoCancelamento,
+    canceladoEm: registro.canceladoEm,
     criadoEm: registro.criadoEm,
     atualizadoEm: registro.atualizadoEm,
     itens: registro.itens.map((item) =>

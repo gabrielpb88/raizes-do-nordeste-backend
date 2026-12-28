@@ -100,6 +100,8 @@ const pedidoDoCliente = Pedido.restaurar({
   subtotalEmCentavos: 1000,
   descontoEmCentavos: 0,
   totalEmCentavos: 1000,
+  motivoCancelamento: null,
+  canceladoEm: null,
   criadoEm: new Date(),
   atualizadoEm: new Date(),
 });

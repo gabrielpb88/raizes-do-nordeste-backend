@@ -1,4 +1,4 @@
-import type { RespostaGateway } from './gateway-pagamento';
+import type { RespostaEstorno, RespostaGateway } from './gateway-pagamento';
 
 export const FORMAS_PAGAMENTO = ['PIX', 'CARTAO_CREDITO', 'CARTAO_DEBITO', 'VOUCHER_PAT'] as const;
 
@@ -78,9 +78,18 @@ export class Pagamento {
     return this.dados.status === 'PENDENTE';
   }
 
+  podeSerEstornado(): boolean {
+    return this.dados.status === 'PENDENTE' || this.dados.status === 'APROVADO';
+  }
+
   registrarResposta(resposta: RespostaGateway): void {
     this.dados.status = resposta.status;
     this.dados.idTransacaoExterna = resposta.idTransacaoExterna;
+    this.dados.payloadResposta = resposta.payload;
+  }
+
+  registrarEstorno(resposta: RespostaEstorno): void {
+    this.dados.status = 'ESTORNADO';
     this.dados.payloadResposta = resposta.payload;
   }
 }

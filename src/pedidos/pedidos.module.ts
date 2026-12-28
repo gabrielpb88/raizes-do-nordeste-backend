@@ -1,8 +1,10 @@
-import { Module } from '@nestjs/common';
+import { forwardRef, Module } from '@nestjs/common';
 import { EstoqueModule } from '../estoque/estoque.module';
+import { PagamentosModule } from '../pagamentos/pagamentos.module';
 import { UnidadesModule } from '../unidades/unidades.module';
 import { AlterarStatusPedidoUseCase } from './app/alterar-status-pedido.use-case';
 import { BuscarPedidoUseCase } from './app/buscar-pedido.use-case';
+import { CancelarPedidoUseCase } from './app/cancelar-pedido.use-case';
 import { CriarPedidoUseCase } from './app/criar-pedido.use-case';
 import { ListarFilaDaCozinhaUseCase } from './app/listar-fila-da-cozinha.use-case';
 import { ListarPedidosUseCase } from './app/listar-pedidos.use-case';
@@ -13,7 +15,7 @@ import { PrismaProdutoParaVendaRepository } from './infra/prisma-produto-para-ve
 import { PedidosController } from './interfaces/pedidos.controller';
 
 @Module({
-  imports: [UnidadesModule, EstoqueModule],
+  imports: [UnidadesModule, EstoqueModule, forwardRef(() => PagamentosModule)],
   controllers: [PedidosController],
   providers: [
     CriarPedidoUseCase,
@@ -21,6 +23,7 @@ import { PedidosController } from './interfaces/pedidos.controller';
     ListarFilaDaCozinhaUseCase,
     BuscarPedidoUseCase,
     AlterarStatusPedidoUseCase,
+    CancelarPedidoUseCase,
     { provide: PedidoRepository, useClass: PrismaPedidoRepository },
     {
       provide: ProdutoParaVendaRepository,

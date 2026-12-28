@@ -103,3 +103,31 @@ export function garantirPermissaoParaAlterarStatus(
 
   garantirAcessoAUnidade(ator, pedido.unidadeId);
 }
+
+export function garantirPermissaoParaCancelarPedido(ator: UsuarioAutenticado | null, pedido: Pedido): void {
+  if (!ator) {
+    if (pedido.canalPedido !== 'TOTEM' || pedido.clienteId !== null || pedido.pagamentoFoiAprovado()) {
+      throw new LoginObrigatorio('O cancelamento deste pedido exige login.');
+    }
+
+    return;
+  }
+
+  if (pedido.clienteId !== null && ator.id === pedido.clienteId) {
+    return;
+  }
+
+  if (ator.perfil === 'CLIENTE') {
+    throw new AcessoNegado('O cliente cancela apenas os próprios pedidos.');
+  }
+
+  if (!PERFIS_QUE_REGISTRAM_NO_BALCAO.includes(ator.perfil)) {
+    throw new AcessoNegado('Perfil sem permissão para cancelar pedidos.');
+  }
+
+  if (pedido.clienteId !== null && !pedido.pagamentoFoiAprovado()) {
+    throw new AcessoNegado('Antes da aprovação do pagamento, apenas o cliente cancela o próprio pedido.');
+  }
+
+  garantirAcessoAUnidade(ator, pedido.unidadeId);
+}

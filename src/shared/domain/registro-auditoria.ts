@@ -1,4 +1,9 @@
-export const ACOES_AUDITORIA = ['PEDIDO_CRIADO', 'ESTOQUE_MOVIMENTADO', 'STATUS_PEDIDO_ALTERADO'] as const;
+export const ACOES_AUDITORIA = [
+  'PEDIDO_CRIADO',
+  'ESTOQUE_MOVIMENTADO',
+  'STATUS_PEDIDO_ALTERADO',
+  'PEDIDO_CANCELADO',
+] as const;
 
 export type AcaoAuditoria = (typeof ACOES_AUDITORIA)[number];
 

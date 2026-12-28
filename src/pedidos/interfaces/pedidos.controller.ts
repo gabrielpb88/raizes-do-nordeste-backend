@@ -18,10 +18,12 @@ import { RespostaErroDto } from '../../shared/interfaces/erros/resposta-erro.dto
 import { ParseIdPipe } from '../../shared/interfaces/validacao/parse-id.pipe';
 import { AlterarStatusPedidoUseCase } from '../app/alterar-status-pedido.use-case';
 import { BuscarPedidoUseCase } from '../app/buscar-pedido.use-case';
+import { CancelarPedidoUseCase } from '../app/cancelar-pedido.use-case';
 import { CriarPedidoUseCase } from '../app/criar-pedido.use-case';
 import { ListarFilaDaCozinhaUseCase } from '../app/listar-fila-da-cozinha.use-case';
 import { ListarPedidosUseCase } from '../app/listar-pedidos.use-case';
 import { AlterarStatusPedidoDto } from './alterar-status-pedido.dto';
+import { CancelarPedidoDto } from './cancelar-pedido.dto';
 import { CriarPedidoDto } from './criar-pedido.dto';
 import { ConsultarFilaDto, ListarPedidosDto } from './listar-pedidos.dto';
 import { FilaPaginadaDto, PedidoDetalhadoDto, PedidoDto, PedidoNaFilaDto, PedidosPaginadosDto } from './pedido.dto';
@@ -45,6 +47,7 @@ export class PedidosController {
     private readonly listarFilaDaCozinha: ListarFilaDaCozinhaUseCase,
     private readonly buscarPedido: BuscarPedidoUseCase,
     private readonly alterarStatusPedido: AlterarStatusPedidoUseCase,
+    private readonly cancelarPedido: CancelarPedidoUseCase,
   ) {}
 
   @Post()
@@ -188,5 +191,44 @@ export class PedidosController {
     @Body() dados: AlterarStatusPedidoDto,
   ): Promise<PedidoDto> {
     return PedidoDto.dePedido(await this.alterarStatusPedido.executar(usuario, id, dados.status));
+  }
+
+  @Post(':id/cancelamento')
+  @AutenticacaoOpcional()
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Cancela um pedido',
+    description:
+      'O motivo é opcional. Antes da aprovação do pagamento, o pedido com cliente só é cancelado pelo próprio cliente; o pedido sem cliente (BALCAO e TOTEM sem login), pelo ATENDENTE e pelo GERENTE da unidade e pelo ADMIN, e o do TOTEM também sem token. Depois da aprovação, até antes de ENTREGUE, cancelam o cliente dono do pedido, o ATENDENTE e o GERENTE da unidade e o ADMIN (RN06, RN15). COZINHA não cancela. Os itens voltam ao estoque (movimentação ESTORNO), e o pagamento aprovado, ou a tentativa ainda pendente, é estornado no gateway (ESTORNADO). O token é opcional só para o pedido do TOTEM sem cliente.',
+  })
+  @ApiOkResponse({ type: PedidoDto })
+  @ApiBadRequestResponse({
+    type: RespostaErroDto,
+    description: 'Corpo da requisição não é um JSON válido (BAD_REQUEST)',
+  })
+  @ApiForbiddenResponse({
+    type: RespostaErroDto,
+    description:
+      'Pedido de outro cliente, equipe cancelando pedido com cliente antes da aprovação, COZINHA, ou pedido de outra unidade (ACESSO_NEGADO)',
+  })
+  @ApiNotFoundResponse({
+    type: RespostaErroDto,
+    description: 'Pedido não encontrado (PEDIDO_NAO_ENCONTRADO)',
+  })
+  @ApiConflictResponse({
+    type: RespostaErroDto,
+    description:
+      'Pedido entregue ou já cancelado (PEDIDO_NAO_CANCELAVEL) ou estorno sem resposta do gateway (ESTORNO_NAO_CONFIRMADO); nada é alterado',
+  })
+  @ApiUnprocessableEntityResponse({
+    type: RespostaErroDto,
+    description: 'Id inválido, ou motivo vazio ou com mais de 500 caracteres (VALIDATION_ERROR)',
+  })
+  async cancelar(
+    @UsuarioLogado() usuario: UsuarioAutenticado | undefined,
+    @Param('id', ParseIdPipe) id: number,
+    @Body() dados: CancelarPedidoDto,
+  ): Promise<PedidoDto> {
+    return PedidoDto.dePedido(await this.cancelarPedido.executar(usuario ?? null, id, dados.motivo ?? null));
   }
 }

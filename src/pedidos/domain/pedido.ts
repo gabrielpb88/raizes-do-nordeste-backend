@@ -1,5 +1,6 @@
 import { ItemPedido } from './item-pedido';
 import { PedidoNaoAguardaPagamento } from './pedido-nao-aguarda-pagamento.error';
+import { PedidoNaoCancelavel } from './pedido-nao-cancelavel.error';
 import { TransicaoDeStatusInvalida } from './transicao-de-status-invalida.error';
 
 export const CANAIS_PEDIDO = ['APP', 'TOTEM', 'BALCAO', 'PICKUP', 'WEB'] as const;
@@ -24,6 +25,20 @@ export const STATUS_ALTERAVEIS_PELA_EQUIPE = ['EM_PREPARO', 'PRONTO', 'ENTREGUE'
 
 export type StatusAlteravelPelaEquipe = (typeof STATUS_ALTERAVEIS_PELA_EQUIPE)[number];
 
+export const STATUS_COM_PAGAMENTO_APROVADO: readonly StatusPedido[] = [
+  'PAGAMENTO_APROVADO',
+  'EM_PREPARO',
+  'PRONTO',
+  'ENTREGUE',
+];
+
+const STATUS_CANCELAVEIS: readonly StatusPedido[] = [
+  'AGUARDANDO_PAGAMENTO',
+  'PAGAMENTO_APROVADO',
+  'EM_PREPARO',
+  'PRONTO',
+];
+
 const STATUS_ANTERIOR: Record<StatusAlteravelPelaEquipe, StatusPedido> = {
   EM_PREPARO: 'PAGAMENTO_APROVADO',
   PRONTO: 'EM_PREPARO',
@@ -43,6 +58,8 @@ interface DadosPedido extends DadosNovoPedido {
   subtotalEmCentavos: number;
   descontoEmCentavos: number;
   totalEmCentavos: number;
+  motivoCancelamento: string | null;
+  canceladoEm: Date | null;
 }
 
 export interface PropriedadesPedido extends DadosPedido {
@@ -81,6 +98,8 @@ export class Pedido {
       subtotalEmCentavos,
       descontoEmCentavos: 0,
       totalEmCentavos: subtotalEmCentavos,
+      motivoCancelamento: null,
+      canceladoEm: null,
     });
   }
 
@@ -131,6 +150,20 @@ export class Pedido {
     this.dados.status = novo;
   }
 
+  pagamentoFoiAprovado(): boolean {
+    return STATUS_COM_PAGAMENTO_APROVADO.includes(this.dados.status);
+  }
+
+  cancelar(motivo: string | null): void {
+    if (!STATUS_CANCELAVEIS.includes(this.dados.status)) {
+      throw new PedidoNaoCancelavel(this.dados.status);
+    }
+
+    this.dados.status = 'CANCELADO';
+    this.dados.motivoCancelamento = motivo;
+    this.dados.canceladoEm = new Date();
+  }
+
   get subtotalEmCentavos(): number {
     return this.dados.subtotalEmCentavos;
   }
@@ -141,5 +174,13 @@ export class Pedido {
 
   get totalEmCentavos(): number {
     return this.dados.totalEmCentavos;
+  }
+
+  get motivoCancelamento(): string | null {
+    return this.dados.motivoCancelamento;
+  }
+
+  get canceladoEm(): Date | null {
+    return this.dados.canceladoEm;
   }
 }

@@ -62,6 +62,8 @@ class PedidoRepositoryEmMemoria extends PedidoRepository {
       subtotalEmCentavos: pedido.subtotalEmCentavos,
       descontoEmCentavos: pedido.descontoEmCentavos,
       totalEmCentavos: pedido.totalEmCentavos,
+      motivoCancelamento: null,
+      canceladoEm: null,
       criadoEm: new Date(),
       atualizadoEm: new Date(),
     });

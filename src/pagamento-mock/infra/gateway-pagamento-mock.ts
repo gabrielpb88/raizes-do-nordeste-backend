@@ -1,6 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
-import { Cobranca, GatewayPagamento, RespostaGateway } from '../../pagamentos/domain/gateway-pagamento';
+import {
+  Cobranca,
+  Estorno,
+  GatewayPagamento,
+  RespostaEstorno,
+  RespostaGateway,
+} from '../../pagamentos/domain/gateway-pagamento';
 
 export const CICLO_DE_RESULTADOS = ['APROVADO', 'RECUSADO', 'SEM_RESPOSTA'] as const;
 
@@ -9,6 +15,8 @@ type ResultadoSimulado = (typeof CICLO_DE_RESULTADOS)[number];
 @Injectable()
 export class GatewayPagamentoMock extends GatewayPagamento {
   private readonly transacoes = new Map<string, RespostaGateway>();
+
+  private readonly estornos = new Map<string, RespostaEstorno>();
 
   private cobrancasProcessadas = 0;
 
@@ -28,6 +36,35 @@ export class GatewayPagamentoMock extends GatewayPagamento {
     this.transacoes.set(cobranca.chaveIdempotencia, resposta);
 
     return resultado === 'SEM_RESPOSTA' ? new Promise<RespostaGateway>(() => {}) : Promise.resolve(resposta);
+  }
+
+  estornar(estorno: Estorno): Promise<RespostaEstorno> {
+    const existente = this.estornos.get(estorno.chaveIdempotencia);
+
+    if (existente) {
+      return Promise.resolve(existente);
+    }
+
+    const idEstorno = `mock_estorno_${randomUUID()}`;
+    const idTransacao =
+      estorno.idTransacaoExterna ??
+      this.transacoes.get(estorno.chaveIdempotencia)?.idTransacaoExterna ??
+      'desconhecida';
+    const resposta: RespostaEstorno = {
+      idEstorno,
+      payload: {
+        gateway: 'MOCK',
+        idTransacao,
+        idEstorno,
+        status: 'ESTORNADO',
+        codigo: '00',
+        mensagem: 'Estorno realizado.',
+        processadoEm: new Date().toISOString(),
+      },
+    };
+    this.estornos.set(estorno.chaveIdempotencia, resposta);
+
+    return Promise.resolve(resposta);
   }
 
   private proximoResultado(): ResultadoSimulado {

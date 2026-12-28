@@ -6,7 +6,7 @@ import { Auditoria, PaginaAuditoria } from '../../shared/app/auditoria';
 import { UnitOfWork } from '../../shared/app/unit-of-work';
 import { EventoAuditoria } from '../../shared/domain/registro-auditoria';
 import { UsuarioAutenticado } from '../../shared/domain/usuario-autenticado';
-import { Cobranca, GatewayPagamento, RespostaGateway } from '../domain/gateway-pagamento';
+import { Cobranca, GatewayPagamento, RespostaEstorno, RespostaGateway } from '../domain/gateway-pagamento';
 import { Pagamento } from '../domain/pagamento';
 import { PagamentoRepository } from '../domain/pagamento.repository';
 import { SolicitarPagamentoUseCase } from './solicitar-pagamento.use-case';
@@ -26,6 +26,8 @@ const dadosDoPedido: PropriedadesPedido = {
   subtotalEmCentavos: 2980,
   descontoEmCentavos: 0,
   totalEmCentavos: 2980,
+  motivoCancelamento: null,
+  canceladoEm: null,
   criadoEm: new Date(),
   atualizadoEm: new Date(),
 };
@@ -116,6 +118,10 @@ class GatewayFalso extends GatewayPagamento {
     return resultado === 'SEM_RESPOSTA'
       ? new Promise<RespostaGateway>(() => {})
       : Promise.resolve({ status: resultado, idTransacaoExterna: 'transacao', payload: {} });
+  }
+
+  estornar(): Promise<RespostaEstorno> {
+    return Promise.resolve({ idEstorno: 'estorno', payload: {} });
   }
 }
 

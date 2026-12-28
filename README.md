@@ -155,6 +155,26 @@ A equipe avança o pedido em `PATCH /pedidos/{id}/status`, um passo por vez, na 
 - Um perfil sem permissão para o status pedido, ou um funcionário de outra unidade, recebe 403 `ACESSO_NEGADO`.
 - Cada mudança entra no histórico de status do pedido e no log de auditoria, com o usuário que a fez.
 
+### Cancelamento
+
+O pedido é cancelado em `POST /pedidos/{id}/cancelamento`, com um motivo opcional (até 500 caracteres). Sem motivo, o corpo pode ser vazio:
+
+```json
+{ "motivo": "Cliente desistiu do pedido" }
+```
+
+| Momento                                      | Pedido com cliente                                        | Pedido sem cliente (`BALCAO` e `TOTEM` sem login)                     |
+| -------------------------------------------- | --------------------------------------------------------- | --------------------------------------------------------------------- |
+| Antes da aprovação (`AGUARDANDO_PAGAMENTO`)  | só o próprio cliente                                      | ATENDENTE e GERENTE da unidade e ADMIN; o do `TOTEM` também sem token |
+| Depois da aprovação, até antes de `ENTREGUE` | o próprio cliente, ATENDENTE e GERENTE da unidade e ADMIN | ATENDENTE e GERENTE da unidade e ADMIN                                |
+
+- A COZINHA não cancela pedidos, e a equipe cancela só pedidos da própria unidade (403 `ACESSO_NEGADO`). Sem token, fora do `TOTEM` sem cliente antes da aprovação, a resposta é 401 `LOGIN_OBRIGATORIO`.
+- O pedido entregue ou já cancelado responde 409 `PEDIDO_NAO_CANCELAVEL`.
+- Os itens voltam ao estoque da unidade, com uma movimentação `ESTORNO` ligada ao pedido.
+- Se o pagamento foi aprovado, o estorno é pedido ao gateway, e o pagamento passa a `ESTORNADO`. O mock sempre aceita o estorno. Se o gateway não responder dentro de `PAGAMENTO_TIMEOUT_MS`, o cancelamento é recusado com 409 `ESTORNO_NAO_CONFIRMADO` e nada muda; repetir o cancelamento é seguro, porque o estorno usa a mesma chave de idempotência da cobrança.
+- Uma tentativa de pagamento ainda `PENDENTE` (o gateway não respondeu, e a cobrança pode ter sido aprovada) também é estornada no cancelamento, pela mesma chave de idempotência, e passa a `ESTORNADO`. Se a aprovação chegar depois, ela é ignorada, porque a tentativa não está mais pendente.
+- O pedido fica bloqueado durante o cancelamento. O cancelamento, a devolução ao estoque, o estorno, o histórico de status e o registro `PEDIDO_CANCELADO` na auditoria são gravados na mesma transação. A auditoria não guarda o motivo, que é texto livre e pode conter dados pessoais.
+
 ## Pagamentos
 
 Depois de criar o pedido, solicite o pagamento em `POST /pagamentos`. O gateway de pagamentos é simulado (mock), e nenhuma cobrança real é feita:
@@ -176,11 +196,11 @@ Depois de criar o pedido, solicite o pagamento em `POST /pagamentos`. O gateway 
 
 Os três casos respondem 201, com o resultado em `status` e o payload do gateway em `respostaGateway`. Não há limite de tentativas: o pedido aguarda o pagamento até ser aprovado. A falta de resposta não conta como recusa: a próxima solicitação retoma a mesma tentativa, com a mesma chave de idempotência, e consulta a transação antes de cobrar de novo. No mock, a cobrança sem resposta foi aprovada e só a resposta se perdeu; por isso, a consulta devolve `APROVADO`, sem nova cobrança e sem avançar o ciclo. O mock guarda as transações e a posição do ciclo em memória e as perde quando a API reinicia.
 
-O pedido com cliente só é pago pelo próprio cliente. O de `BALCAO` é pago pelo ATENDENTE ou GERENTE da unidade, ou pelo ADMIN. O de `TOTEM` sem cliente é pago por eles ou sem token. Um pedido que já foi pago ou recusado responde 409 `PEDIDO_NAO_AGUARDA_PAGAMENTO`.
+O pedido com cliente só é pago pelo próprio cliente. O de `BALCAO` é pago pelo ATENDENTE ou GERENTE da unidade, ou pelo ADMIN. O de `TOTEM` sem cliente é pago por eles ou sem token. Um pedido que já foi pago ou foi cancelado responde 409 `PEDIDO_NAO_AGUARDA_PAGAMENTO`.
 
 ## Auditoria
 
-As ações sensíveis ficam registradas na tabela `log_auditoria`: a criação de pedido (`PEDIDO_CRIADO`), a entrada ou saída manual de estoque (`ESTOQUE_MOVIMENTADO`) e a mudança de status do pedido pelo pagamento aprovado (`STATUS_PEDIDO_ALTERADO`). Cada registro guarda o usuário que fez a requisição (vazio no totem sem login), a data e hora, o `X-Request-Id` da requisição e um resumo da ação, sem dados pessoais. O registro é gravado na mesma transação da ação: se ela falha, nada é registrado.
+As ações sensíveis ficam registradas na tabela `log_auditoria`: a criação de pedido (`PEDIDO_CRIADO`), a entrada ou saída manual de estoque (`ESTOQUE_MOVIMENTADO`) a mudança de status do pedido, pelo pagamento aprovado ou pela equipe (`STATUS_PEDIDO_ALTERADO`), e o cancelamento do pedido (`PEDIDO_CANCELADO`). Cada registro guarda o usuário que fez a requisição (vazio no totem sem login), a data e hora, o `X-Request-Id` da requisição e um resumo da ação, sem dados pessoais. O registro é gravado na mesma transação da ação: se ela falha, nada é registrado.
 
 O log aceita apenas inclusão: uma trigger no banco recusa `UPDATE`, `DELETE` e `TRUNCATE`. O ADMIN consulta o log em `GET /auditoria`, paginado, com filtros opcionais `acao`, `entidade`, `entidadeId` e `usuarioId`.
 

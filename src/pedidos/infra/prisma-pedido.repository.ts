@@ -59,7 +59,11 @@ export class PrismaPedidoRepository extends PedidoRepository {
     const registro = pedido.id
       ? await this.prisma.client.pedido.update({
           where: { id: pedido.id },
-          data: { status: pedido.status },
+          data: {
+            status: pedido.status,
+            motivoCancelamento: pedido.motivoCancelamento,
+            canceladoEm: pedido.canceladoEm,
+          },
           include: INCLUSAO_PEDIDO,
         })
       : await this.prisma.client.pedido.create({
