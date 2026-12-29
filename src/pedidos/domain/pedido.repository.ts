@@ -1,4 +1,5 @@
 import { Paginacao } from '../../shared/app/paginacao';
+import { ResumoDeRegistros } from '../../shared/domain/resumo-de-registros';
 import { MudancaDeStatus, MudancaDeStatusRegistrada } from './mudanca-de-status';
 import { EnumCanalPedido, EnumStatusPedido, Pedido } from './pedido';
 
@@ -35,4 +36,6 @@ export abstract class PedidoRepository {
   abstract registrarMudancaDeStatus(mudanca: MudancaDeStatus): Promise<void>;
 
   abstract possuiPedidoEmAndamento(clienteId: number): Promise<boolean>;
+
+  abstract resumirDoCliente(clienteId: number): Promise<ResumoDeRegistros>;
 }

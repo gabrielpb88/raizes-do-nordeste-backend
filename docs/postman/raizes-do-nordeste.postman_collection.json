@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "007fadce-5966-4c53-abce-bddf807292a1",
     "name": "Raízes do Nordeste API",
-    "description": "Requisições e testes da API da rede Raízes do Nordeste. Ajuste a variável baseUrl para a porta da API. Rode a coleção inteira, na ordem: as demais pastas usam os tokens obtidos na pasta auth e os ids guardados pelas anteriores. Os logins e o cardápio usam os dados do seed (npm run prisma:seed), como a categoria Juninos inativa e a Cocada esgotada na unidade Boa Viagem, e a senha de demonstração documentada no README. A pasta estoque movimenta só o produto criado pela própria coleção, sem alterar o estoque do seed. A pasta pedidos usa o mesmo produto: reativa o produto na unidade Boa Viagem e consome o saldo deixado pela pasta estoque. Ela também consulta os pedidos criados: listagem, detalhe com o histórico de status e a fila da cozinha. A pasta pagamentos paga os pedidos criados pela pasta pedidos. Depois da aprovação, confere o pedido na fila da cozinha e a aprovação no histórico de status. O gateway simulado alterna as respostas a cada cobrança (aprovada, recusada, sem resposta) e guarda a posição do ciclo enquanto a API está no ar; por isso, a pasta começa com o preparo do ciclo, que repõe o estoque, cria um pedido no TOTEM e o paga até o gateway não responder, para que a cobrança seguinte seja aprovada. Cada resposta ausente demora o tempo limite configurado na API. A pasta status-pedido leva o pedido do BALCAO, pago na pasta pagamentos, de PAGAMENTO_APROVADO até ENTREGUE, com a COZINHA e o ATENDENTE do seed, e confere as transições e os perfis recusados. A pasta cancelamento-pedido cancela um pedido do APP pelo cliente e um do TOTEM sem login, confere a devolução ao estoque (ESTORNO), cancela com estorno no gateway o pedido pago do TOTEM e o pedido com pagamento pendente, e confere as recusas: pedido entregue, já cancelado e perfis sem permissão. A pasta fidelidade faz a adesão do cliente cadastrado na pasta usuarios, com um CPF fictício gerado a cada execução, paga um pedido até a aprovação para creditar os pontos, resgata pontos no APP e no BALCAO (pelo CPF, com a consulta do saldo pelo ATENDENTE), confere a devolução dos pontos no cancelamento, revoga o consentimento (conta congelada) e reativa a conta com o mesmo CPF; por fim, cancela os pedidos em andamento do cliente e exclui os dados dele (anonimização), conferindo que o login deixa de funcionar e que a auditoria registrou a revogação e a exclusão. A pasta auditoria confere, pelo GET /auditoria (ADMIN), os registros da criação e do pagamento do pedido do APP, das mudanças de status do pedido do BALCAO e de uma movimentação de estoque.",
+    "description": "Requisições e testes da API da rede Raízes do Nordeste. Ajuste a variável baseUrl para a porta da API. Rode a coleção inteira, na ordem: as demais pastas usam os tokens obtidos na pasta auth e os ids guardados pelas anteriores. Os logins e o cardápio usam os dados do seed (npm run prisma:seed), como a categoria Juninos inativa e a Cocada esgotada na unidade Boa Viagem, e a senha de demonstração documentada no README. A pasta estoque movimenta só o produto criado pela própria coleção, sem alterar o estoque do seed. A pasta pedidos usa o mesmo produto: reativa o produto na unidade Boa Viagem e consome o saldo deixado pela pasta estoque. Ela também consulta os pedidos criados: listagem, detalhe com o histórico de status e a fila da cozinha. A pasta pagamentos paga os pedidos criados pela pasta pedidos. Depois da aprovação, confere o pedido na fila da cozinha e a aprovação no histórico de status. O gateway simulado alterna as respostas a cada cobrança (aprovada, recusada, sem resposta) e guarda a posição do ciclo enquanto a API está no ar; por isso, a pasta começa com o preparo do ciclo, que repõe o estoque, cria um pedido no TOTEM e o paga até o gateway não responder, para que a cobrança seguinte seja aprovada. Cada resposta ausente demora o tempo limite configurado na API. A pasta status-pedido leva o pedido do BALCAO, pago na pasta pagamentos, de PAGAMENTO_APROVADO até ENTREGUE, com a COZINHA e o ATENDENTE do seed, e confere as transições e os perfis recusados. A pasta cancelamento-pedido cancela um pedido do APP pelo cliente e um do TOTEM sem login, confere a devolução ao estoque (ESTORNO), cancela com estorno no gateway o pedido pago do TOTEM e o pedido com pagamento pendente, e confere as recusas: pedido entregue, já cancelado e perfis sem permissão. A pasta fidelidade faz a adesão do cliente cadastrado na pasta usuarios, com um CPF fictício gerado a cada execução, paga um pedido até a aprovação para creditar os pontos, resgata pontos no APP e no BALCAO (pelo CPF, com a consulta do saldo pelo ATENDENTE), confere a devolução dos pontos no cancelamento, revoga o consentimento (conta congelada) e reativa a conta com o mesmo CPF; consulta os dados pessoais do cliente; por fim, cancela os pedidos em andamento do cliente e exclui os dados dele (anonimização), conferindo que o login deixa de funcionar e que a auditoria registrou a revogação, a consulta dos dados e a exclusão. A pasta auditoria confere, pelo GET /auditoria (ADMIN), os registros da criação e do pagamento do pedido do APP, das mudanças de status do pedido do BALCAO e de uma movimentação de estoque.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "event": [
@@ -12433,6 +12433,102 @@
           ]
         },
         {
+          "name": "CLIENTE consulta os próprios dados pessoais",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/usuarios/me/dados",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "usuarios",
+                "me",
+                "dados"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenClienteFidelidade}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Cadastro, fidelidade com o CPF completo, consentimentos e resumos, sem senha', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo).to.have.all.keys(['usuario', 'fidelidade', 'consentimentos', 'pedidos', 'movimentosPontos']);",
+                  "  pm.expect(corpo.usuario.id).to.eql(Number(pm.collectionVariables.get('novoClienteId')));",
+                  "  pm.expect(corpo.usuario.email).to.eql(pm.collectionVariables.get('emailNovoCliente'));",
+                  "  pm.expect(pm.response.text()).to.not.match(/senha/i);",
+                  "  pm.expect(corpo.fidelidade.cpf).to.eql(pm.collectionVariables.get('cpfFidelidade'));",
+                  "  pm.expect(corpo.fidelidade.saldoPontos).to.eql(40);",
+                  "  pm.expect(corpo.fidelidade.ativa).to.eql(true);",
+                  "  pm.expect(corpo.consentimentos.map((c) => c.finalidade)).to.eql(['FIDELIDADE', 'FIDELIDADE']);",
+                  "  pm.expect(corpo.consentimentos[0].revogadoEm).to.be.a('string');",
+                  "  pm.expect(corpo.consentimentos[1].revogadoEm).to.eql(null);",
+                  "  pm.expect(corpo.pedidos.total).to.be.at.least(3);",
+                  "  pm.expect(corpo.movimentosPontos.total).to.be.at.least(3);",
+                  "  pm.expect(corpo.pedidos).to.have.all.keys(['total', 'primeiroEm', 'ultimoEm']);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar os dados pessoais sem token retorna 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/usuarios/me/dados",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "usuarios",
+                "me",
+                "dados"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 401', () => {",
+                  "  pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "pm.test('Erro UNAUTHORIZED', () => {",
+                  "  pm.expect(pm.response.json().error).to.eql('UNAUTHORIZED');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "ATENDENTE pedir a exclusão dos dados retorna 403",
           "request": {
             "method": "POST",
@@ -12993,6 +13089,63 @@
           ]
         },
         {
+          "name": "ADMIN consulta a auditoria da consulta dos dados pessoais",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auditoria?acao=DADOS_PESSOAIS_CONSULTADOS&usuarioId={{novoClienteId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auditoria"
+              ],
+              "query": [
+                {
+                  "key": "acao",
+                  "value": "DADOS_PESSOAIS_CONSULTADOS"
+                },
+                {
+                  "key": "usuarioId",
+                  "value": "{{novoClienteId}}"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Consulta registrada, sem dados pessoais', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo.total).to.eql(1);",
+                  "  pm.expect(corpo.itens[0].entidade).to.eql('usuario');",
+                  "  pm.expect(Number(corpo.itens[0].entidadeId)).to.eql(Number(pm.collectionVariables.get('novoClienteId')));",
+                  "  pm.expect(corpo.itens[0].dados).to.eql({});",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Consultar a fidelidade sem token retorna 401",
           "request": {
             "method": "GET",
@@ -13407,7 +13560,7 @@
                   "});",
                   "",
                   "pm.test('Detalhes do filtro inválido', () => {",
-                  "  pm.expect(pm.response.json().details).to.eql([{ field: 'acao', issue: 'acao deve ser PEDIDO_CRIADO, ESTOQUE_MOVIMENTADO, STATUS_PEDIDO_ALTERADO, PEDIDO_CANCELADO, PONTOS_RESGATADOS, CONTA_FIDELIDADE_CONSULTADA, CONSENTIMENTO_REVOGADO ou CLIENTE_ANONIMIZADO' }]);",
+                  "  pm.expect(pm.response.json().details).to.eql([{ field: 'acao', issue: 'acao deve ser PEDIDO_CRIADO, ESTOQUE_MOVIMENTADO, STATUS_PEDIDO_ALTERADO, PEDIDO_CANCELADO, PONTOS_RESGATADOS, CONTA_FIDELIDADE_CONSULTADA, CONSENTIMENTO_REVOGADO, CLIENTE_ANONIMIZADO ou DADOS_PESSOAIS_CONSULTADOS' }]);",
                   "});"
                 ]
               }

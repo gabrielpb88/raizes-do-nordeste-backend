@@ -1,4 +1,5 @@
 import { Paginacao } from '../../shared/app/paginacao';
+import { ResumoDeRegistros } from '../../shared/domain/resumo-de-registros';
 import { ContaFidelidade } from './conta-fidelidade';
 import { DadosMovimentoPontos, MovimentoPontos } from './movimento-pontos';
 
@@ -25,4 +26,6 @@ export abstract class ContaFidelidadeRepository {
   abstract listarMovimentos(usuarioId: number, paginacao: Paginacao): Promise<PaginaMovimentosPontos>;
 
   abstract anonimizar(usuarioId: number): Promise<void>;
+
+  abstract resumirMovimentos(usuarioId: number): Promise<ResumoDeRegistros>;
 }

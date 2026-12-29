@@ -6,6 +6,7 @@ import { AlterarAtivoFuncionarioUseCase } from './app/alterar-ativo-funcionario.
 import { BuscarUsuarioUseCase } from './app/buscar-usuario.use-case';
 import { CadastrarClienteUseCase } from './app/cadastrar-cliente.use-case';
 import { CadastrarFuncionarioUseCase } from './app/cadastrar-funcionario.use-case';
+import { ConsultarDadosPessoaisUseCase } from './app/consultar-dados-pessoais.use-case';
 import { ExcluirDadosPessoaisUseCase } from './app/excluir-dados-pessoais.use-case';
 import { ListarFuncionariosUseCase } from './app/listar-funcionarios.use-case';
 import { RedefinirSenhaUseCase } from './app/redefinir-senha.use-case';
@@ -31,6 +32,7 @@ import { UsuariosController } from './interfaces/usuarios.controller';
     ListarFuncionariosUseCase,
     AlterarAtivoFuncionarioUseCase,
     ExcluirDadosPessoaisUseCase,
+    ConsultarDadosPessoaisUseCase,
     { provide: UsuarioRepository, useClass: PrismaUsuarioRepository },
     { provide: PasswordHasher, useClass: Argon2PasswordHasher },
     { provide: GeradorMatricula, useClass: GeradorMatriculaAleatoria },

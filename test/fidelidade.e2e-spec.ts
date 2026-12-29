@@ -11,25 +11,11 @@ import { ProdutoDto } from '../src/produtos/interfaces/produto.dto';
 import { RespostaErroDto } from '../src/shared/interfaces/erros/resposta-erro.dto';
 import { UnidadeDto } from '../src/unidades/interfaces/unidade.dto';
 import { Cenario, UsuarioDeTeste } from './apoio/cenario';
+import { gerarCpf } from './apoio/gerar-cpf';
 
 process.env.PAGAMENTO_TIMEOUT_MS = '200';
 
 type ResultadoDoCiclo = (typeof CICLO_DE_RESULTADOS)[number];
-
-function digitoDoCpf(digitos: string, pesoInicial: number): number {
-  const soma = [...digitos].reduce((total, digito, indice) => total + Number(digito) * (pesoInicial - indice), 0);
-  const resto = (soma * 10) % 11;
-
-  return resto === 10 ? 0 : resto;
-}
-
-function gerarCpf(): string {
-  const base = String(Math.floor(100000000 + Math.random() * 899999999));
-  const comPrimeiro = base + String(digitoDoCpf(base, 10));
-  const cpf = comPrimeiro + String(digitoDoCpf(comPrimeiro, 11));
-
-  return `${cpf.slice(0, 3)}.${cpf.slice(3, 6)}.${cpf.slice(6, 9)}-${cpf.slice(9)}`;
-}
 
 describe('Fidelidade (e2e)', () => {
   let cenario: Cenario;

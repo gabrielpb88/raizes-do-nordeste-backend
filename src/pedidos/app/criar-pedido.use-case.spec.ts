@@ -5,6 +5,7 @@ import { ProgramaDeFidelidade } from '../../fidelidade/app/programa-de-fidelidad
 import { Auditoria, PaginaAuditoria } from '../../shared/app/auditoria';
 import { UnitOfWork } from '../../shared/app/unit-of-work';
 import { EventoAuditoria } from '../../shared/domain/registro-auditoria';
+import { ResumoDeRegistros } from '../../shared/domain/resumo-de-registros';
 import { UsuarioAutenticado } from '../../shared/domain/usuario-autenticado';
 import { BuscarUnidadeUseCase } from '../../unidades/app/buscar-unidade.use-case';
 import { Unidade } from '../../unidades/domain/unidade';
@@ -82,6 +83,10 @@ class PedidoRepositoryEmMemoria extends PedidoRepository {
 
   possuiPedidoEmAndamento(): Promise<boolean> {
     return Promise.resolve(false);
+  }
+
+  resumirDoCliente(): Promise<ResumoDeRegistros> {
+    return Promise.resolve({ total: 0, primeiroEm: null, ultimoEm: null });
   }
 }
 

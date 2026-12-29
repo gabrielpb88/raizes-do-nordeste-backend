@@ -6,6 +6,7 @@ import { PedidoRepository } from '../../pedidos/domain/pedido.repository';
 import { Auditoria, PaginaAuditoria } from '../../shared/app/auditoria';
 import { UnitOfWork } from '../../shared/app/unit-of-work';
 import { EventoAuditoria } from '../../shared/domain/registro-auditoria';
+import { ResumoDeRegistros } from '../../shared/domain/resumo-de-registros';
 import { UsuarioAutenticado } from '../../shared/domain/usuario-autenticado';
 import { Cobranca, GatewayPagamento, RespostaEstorno, RespostaGateway } from '../domain/gateway-pagamento';
 import { Pagamento } from '../domain/pagamento';
@@ -66,6 +67,10 @@ class PedidoRepositoryEmMemoria extends PedidoRepository {
 
   possuiPedidoEmAndamento(): Promise<boolean> {
     return Promise.resolve(false);
+  }
+
+  resumirDoCliente(): Promise<ResumoDeRegistros> {
+    return Promise.resolve({ total: 0, primeiroEm: null, ultimoEm: null });
   }
 }
 

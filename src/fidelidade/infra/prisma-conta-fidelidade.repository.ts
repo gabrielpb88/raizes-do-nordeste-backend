@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { calcularDeslocamento, Paginacao } from '../../shared/app/paginacao';
+import { ResumoDeRegistros } from '../../shared/domain/resumo-de-registros';
 import { PrismaService } from '../../shared/infra/prisma/prisma.service';
 import { violouUnicidade } from '../../shared/infra/prisma/violou-unicidade';
 import { ContaFidelidade } from '../domain/conta-fidelidade';
@@ -111,5 +112,16 @@ export class PrismaContaFidelidadeRepository extends ContaFidelidadeRepository {
       where: { usuarioId },
       data: { cpf: null, saldoPontos: 0 },
     });
+  }
+
+  async resumirMovimentos(usuarioId: number): Promise<ResumoDeRegistros> {
+    const resumo = await this.prisma.client.movimentoPontos.aggregate({
+      where: { usuarioId },
+      _count: { _all: true },
+      _min: { criadoEm: true },
+      _max: { criadoEm: true },
+    });
+
+    return { total: resumo._count._all, primeiroEm: resumo._min.criadoEm, ultimoEm: resumo._max.criadoEm };
   }
 }

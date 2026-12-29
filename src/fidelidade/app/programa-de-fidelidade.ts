@@ -1,11 +1,22 @@
 import { Injectable } from '@nestjs/common';
-import { ConsentimentoRepository, EnumFinalidadeConsentimento } from '../domain/consentimento.repository';
-import { ContaFidelidade } from '../domain/conta-fidelidade';
+import { ResumoDeRegistros } from '../../shared/domain/resumo-de-registros';
+import {
+  Consentimento,
+  ConsentimentoRepository,
+  EnumFinalidadeConsentimento,
+} from '../domain/consentimento.repository';
+import { ContaFidelidade, SituacaoContaFidelidade } from '../domain/conta-fidelidade';
 import { ContaFidelidadeNaoEncontrada } from '../domain/conta-fidelidade-nao-encontrada.error';
 import { ContaFidelidadeRepository } from '../domain/conta-fidelidade.repository';
 import { EnumTipoMovimentoPontos, MovimentoPontos } from '../domain/movimento-pontos';
 import { PontosInsuficientes } from '../domain/pontos-insuficientes.error';
 import { pontosGanhos } from '../domain/regras-de-pontos';
+
+export interface FidelidadeDoTitular {
+  conta: SituacaoContaFidelidade | null;
+  consentimentos: Consentimento[];
+  movimentos: ResumoDeRegistros;
+}
 
 export interface ResultadoDaAnonimizacao {
   consentimentosRevogados: number;
@@ -102,6 +113,20 @@ export class ProgramaDeFidelidade {
     }
 
     return { consentimentosRevogados, pontosDescartados: conta.saldoPontos };
+  }
+
+  async dadosDoTitular(usuarioId: number): Promise<FidelidadeDoTitular> {
+    const [conta, consentimentos, movimentos] = await Promise.all([
+      this.contas.buscarPorUsuario(usuarioId),
+      this.consentimentos.listar(usuarioId),
+      this.contas.resumirMovimentos(usuarioId),
+    ]);
+    const ativa = consentimentos.some(
+      (consentimento) =>
+        consentimento.finalidade === EnumFinalidadeConsentimento.FIDELIDADE && consentimento.revogadoEm === null,
+    );
+
+    return { conta: conta ? { conta, ativa } : null, consentimentos, movimentos };
   }
 
   private participa(conta: ContaFidelidade): Promise<boolean> {

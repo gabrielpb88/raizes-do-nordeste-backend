@@ -22,4 +22,6 @@ export abstract class ConsentimentoRepository {
   abstract revogar(usuarioId: number, finalidade: EnumFinalidadeConsentimento): Promise<Consentimento | null>;
 
   abstract revogarTodos(usuarioId: number): Promise<number>;
+
+  abstract listar(usuarioId: number): Promise<Consentimento[]>;
 }

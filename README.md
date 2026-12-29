@@ -255,7 +255,35 @@ Depois da revogação, a conta fica congelada:
 
 Para apagar o CPF e os demais dados pessoais, o cliente pede a exclusão dos dados (ver [Exclusão de dados pessoais](#exclusão-de-dados-pessoais)).
 
-## Exclusão de dados pessoais
+## Dados pessoais (LGPD)
+
+### Consulta dos dados pelo titular
+
+Qualquer usuário logado consulta os dados que o sistema guarda sobre ele em `GET /usuarios/me/dados` (direito de acesso, RF13). A resposta traz:
+
+- `usuario`: o cadastro (nome, e-mail ou matrícula, perfil, unidade, situação e data do cadastro), nunca a senha;
+- `fidelidade`: a conta de fidelidade com o CPF completo, o saldo e a situação (`ativa`), ou `null` para quem não aderiu;
+- `consentimentos`: todos os consentimentos, inclusive os revogados, com `concedidoEm` e `revogadoEm`;
+- `pedidos` e `movimentosPontos`: um resumo, com o total e as datas do primeiro e do último registro. As listas completas ficam em `GET /pedidos` e `GET /fidelidade/movimentos`.
+
+Cada consulta fica no log de auditoria (`DADOS_PESSOAIS_CONSULTADOS`), sem os dados devolvidos. Sem token, a resposta é 401.
+
+### Finalidade, base legal e retenção
+
+O sistema coleta só o necessário para cada finalidade (minimização). Não há telefone, endereço nem data de nascimento; o CPF só é pedido na adesão à fidelidade, nunca é usado no login nem vai em URLs, e aparece mascarado em `GET /fidelidade`.
+
+| Dado                                                   | Finalidade                                                          | Base legal (LGPD, art. 7º)                                                         | Retenção                                                                                                                    |
+| ------------------------------------------------------ | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Nome e e-mail do cliente                               | Cadastro, login e identificação nos pedidos                         | Execução de contrato (V)                                                           | Enquanto a conta existir. Na exclusão, o nome é substituído e o e-mail é apagado                                            |
+| Senha                                                  | Autenticação; guardada só como hash argon2id                        | Execução de contrato (V)                                                           | Enquanto a conta existir. Na exclusão, é trocada por um hash aleatório                                                      |
+| Nome, matrícula e unidade do funcionário               | Login e limite de acesso à própria unidade                          | Execução de contrato (V), pelo vínculo de trabalho                                 | Enquanto houver vínculo. O funcionário desligado é desativado, e o registro fica para o histórico de pedidos e da auditoria |
+| CPF                                                    | Identificar o cliente no programa de fidelidade, inclusive no caixa | Consentimento (I), registrado na adesão                                            | Enquanto a conta existir. A revogação congela a conta e guarda o CPF para uma reativação; a exclusão apaga o CPF            |
+| Saldo e movimentos de pontos                           | Crédito, resgate e estorno de pontos                                | Consentimento (I)                                                                  | Na exclusão, o saldo é descartado; os movimentos ficam, ligados a um usuário sem dados pessoais                             |
+| Consentimentos (finalidade e datas)                    | Prova do consentimento e da revogação                               | Cumprimento de obrigação legal (II): o controlador prova o consentimento (art. 8º) | Nunca apagados: a revogação preenche `revogado_em`                                                                          |
+| Pedidos, itens, pagamentos e histórico de status       | Venda, pagamento, entrega e cancelamento                            | Execução de contrato (V) e cumprimento de obrigação legal (II), fiscal             | Mantidos como histórico de vendas. Depois da exclusão, ficam ligados a um usuário sem dados pessoais (RN14)                 |
+| Log de auditoria (usuário, ação, data, `X-Request-Id`) | Segurança e registro das operações de tratamento (art. 37)          | Legítimo interesse (IX) e cumprimento de obrigação legal (II)                      | Permanente, só inclusão. Guarda ids e resumos, sem nome, e-mail ou CPF                                                      |
+
+### Exclusão de dados pessoais
 
 O cliente pede a exclusão dos próprios dados em `POST /usuarios/me/exclusao`, confirmando a senha. A resposta é 204, e os dados pessoais são anonimizados, sem apagar o histórico de pedidos (RN14):
 
@@ -279,7 +307,7 @@ Com um pedido em andamento, o cliente aguarda a entrega ou cancela o pedido ante
 
 ## Auditoria
 
-As ações sensíveis ficam registradas na tabela `log_auditoria`: a criação de pedido (`PEDIDO_CRIADO`), a entrada ou saída manual de estoque (`ESTOQUE_MOVIMENTADO`), a mudança de status do pedido, pelo pagamento aprovado ou pela equipe (`STATUS_PEDIDO_ALTERADO`), o cancelamento do pedido (`PEDIDO_CANCELADO`), o resgate de pontos (`PONTOS_RESGATADOS`), a consulta da conta de fidelidade de um cliente pelo CPF (`CONTA_FIDELIDADE_CONSULTADA`), a revogação do consentimento (`CONSENTIMENTO_REVOGADO`) e a exclusão dos dados pessoais do cliente (`CLIENTE_ANONIMIZADO`). Cada registro guarda o usuário que fez a requisição (vazio no totem sem login), a data e hora, o `X-Request-Id` da requisição e um resumo da ação, sem dados pessoais. O registro é gravado na mesma transação da ação: se ela falha, nada é registrado.
+As ações sensíveis ficam registradas na tabela `log_auditoria`: a criação de pedido (`PEDIDO_CRIADO`), a entrada ou saída manual de estoque (`ESTOQUE_MOVIMENTADO`), a mudança de status do pedido, pelo pagamento aprovado ou pela equipe (`STATUS_PEDIDO_ALTERADO`), o cancelamento do pedido (`PEDIDO_CANCELADO`), o resgate de pontos (`PONTOS_RESGATADOS`), a consulta da conta de fidelidade de um cliente pelo CPF (`CONTA_FIDELIDADE_CONSULTADA`), a revogação do consentimento (`CONSENTIMENTO_REVOGADO`), a exclusão dos dados pessoais do cliente (`CLIENTE_ANONIMIZADO`) e a consulta dos dados pessoais pelo titular (`DADOS_PESSOAIS_CONSULTADOS`). Cada registro guarda o usuário que fez a requisição (vazio no totem sem login), a data e hora, o `X-Request-Id` da requisição e um resumo da ação, sem dados pessoais. O registro é gravado na mesma transação da ação: se ela falha, nada é registrado.
 
 O log aceita apenas inclusão: uma trigger no banco recusa `UPDATE`, `DELETE` e `TRUNCATE`. O ADMIN consulta o log em `GET /auditoria`, paginado, com filtros opcionais `acao`, `entidade`, `entidadeId` e `usuarioId`.
 

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { calcularDeslocamento, Paginacao } from '../../shared/app/paginacao';
+import { ResumoDeRegistros } from '../../shared/domain/resumo-de-registros';
 import { Prisma } from '../../shared/infra/prisma/gerado/client';
 import { PrismaService } from '../../shared/infra/prisma/prisma.service';
 import { MudancaDeStatus, MudancaDeStatusRegistrada } from '../domain/mudanca-de-status';
@@ -84,5 +85,16 @@ export class PrismaPedidoRepository extends PedidoRepository {
     });
 
     return pedidos > 0;
+  }
+
+  async resumirDoCliente(clienteId: number): Promise<ResumoDeRegistros> {
+    const resumo = await this.prisma.client.pedido.aggregate({
+      where: { clienteId },
+      _count: { _all: true },
+      _min: { criadoEm: true },
+      _max: { criadoEm: true },
+    });
+
+    return { total: resumo._count._all, primeiroEm: resumo._min.criadoEm, ultimoEm: resumo._max.criadoEm };
   }
 }

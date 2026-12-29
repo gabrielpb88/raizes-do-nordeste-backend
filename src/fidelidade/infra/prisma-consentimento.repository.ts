@@ -41,4 +41,8 @@ export class PrismaConsentimentoRepository extends ConsentimentoRepository {
 
     return count;
   }
+
+  listar(usuarioId: number): Promise<Consentimento[]> {
+    return this.prisma.client.consentimento.findMany({ where: { usuarioId }, orderBy: { id: 'asc' } });
+  }
 }

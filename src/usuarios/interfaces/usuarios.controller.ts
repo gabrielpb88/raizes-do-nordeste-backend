@@ -20,10 +20,12 @@ import { RespostaErroDto } from '../../shared/interfaces/erros/resposta-erro.dto
 import { ParseIdPipe } from '../../shared/interfaces/validacao/parse-id.pipe';
 import { BuscarUsuarioUseCase } from '../app/buscar-usuario.use-case';
 import { CadastrarClienteUseCase } from '../app/cadastrar-cliente.use-case';
+import { ConsultarDadosPessoaisUseCase } from '../app/consultar-dados-pessoais.use-case';
 import { ExcluirDadosPessoaisUseCase } from '../app/excluir-dados-pessoais.use-case';
 import { RedefinirSenhaUseCase } from '../app/redefinir-senha.use-case';
 import { TrocarPropriaSenhaUseCase } from '../app/trocar-propria-senha.use-case';
 import { CadastrarClienteDto } from './cadastrar-cliente.dto';
+import { DadosPessoaisDto } from './dados-pessoais.dto';
 import { ExcluirDadosPessoaisDto, RedefinirSenhaDto, TrocarPropriaSenhaDto } from './senhas.dto';
 import { UsuarioDto } from './usuario.dto';
 
@@ -36,6 +38,7 @@ export class UsuariosController {
     private readonly trocarPropriaSenha: TrocarPropriaSenhaUseCase,
     private readonly redefinirSenha: RedefinirSenhaUseCase,
     private readonly excluirDadosPessoais: ExcluirDadosPessoaisUseCase,
+    private readonly consultarDadosPessoais: ConsultarDadosPessoaisUseCase,
   ) {}
 
   @Post()
@@ -71,6 +74,18 @@ export class UsuariosController {
   @ApiOkResponse({ type: UsuarioDto })
   async consultarProprio(@UsuarioLogado() usuario: UsuarioAutenticado): Promise<UsuarioDto> {
     return UsuarioDto.deUsuario(await this.buscarUsuario.executar(usuario.id));
+  }
+
+  @Get('me/dados')
+  @Autenticado()
+  @ApiOperation({
+    summary: 'Consulta os dados pessoais tratados sobre o próprio usuário',
+    description:
+      'Qualquer perfil autenticado, só sobre si mesmo (RF13, direito de acesso da LGPD). Devolve o cadastro, a conta de fidelidade com o CPF completo, todos os consentimentos (inclusive os revogados) e um resumo dos pedidos e dos movimentos de pontos. Nunca devolve a senha. Cada consulta é registrada na auditoria (DADOS_PESSOAIS_CONSULTADOS).',
+  })
+  @ApiOkResponse({ type: DadosPessoaisDto })
+  async consultarDados(@UsuarioLogado() usuario: UsuarioAutenticado): Promise<DadosPessoaisDto> {
+    return DadosPessoaisDto.deDados(await this.consultarDadosPessoais.executar(usuario));
   }
 
   @Patch('me/senha')
