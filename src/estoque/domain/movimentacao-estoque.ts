@@ -8,8 +8,6 @@ export const EnumTipoMovimentacao = {
 
 export type EnumTipoMovimentacao = (typeof EnumTipoMovimentacao)[keyof typeof EnumTipoMovimentacao];
 
-export const TIPOS_MOVIMENTACAO: readonly EnumTipoMovimentacao[] = Object.values(EnumTipoMovimentacao);
-
 export const TIPOS_MOVIMENTACAO_MANUAL = [EnumTipoMovimentacao.ENTRADA, EnumTipoMovimentacao.SAIDA] as const;
 
 export type TipoMovimentacaoManual = (typeof TIPOS_MOVIMENTACAO_MANUAL)[number];

@@ -1,23 +1,19 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsIn, IsOptional } from 'class-validator';
-import type { EnumAcaoAuditoria, EnumEntidadeAuditada, FiltroAuditoria } from '../../domain/registro-auditoria';
-import { ACOES_AUDITORIA, ENTIDADES_AUDITADAS } from '../../domain/registro-auditoria';
+import { IsEnum, IsOptional } from 'class-validator';
+import { EnumAcaoAuditoria, EnumEntidadeAuditada, type FiltroAuditoria } from '../../domain/registro-auditoria';
 import { ConsultaPaginadaDto } from '../paginacao/consulta-paginada.dto';
 import { IdOpcional } from '../validacao/id.decorator';
-
-function listarValores(valores: readonly string[]): string {
-  return `${valores.slice(0, -1).join(', ')} ou ${valores.at(-1)}`;
-}
+import { listarValores } from '../validacao/listar-valores';
 
 export class ListarAuditoriaDto extends ConsultaPaginadaDto {
-  @ApiPropertyOptional({ enum: ACOES_AUDITORIA })
+  @ApiPropertyOptional({ enum: EnumAcaoAuditoria })
   @IsOptional()
-  @IsIn(ACOES_AUDITORIA, { message: `acao deve ser ${listarValores(ACOES_AUDITORIA)}` })
+  @IsEnum(EnumAcaoAuditoria, { message: `acao deve ser ${listarValores(EnumAcaoAuditoria)}` })
   acao?: EnumAcaoAuditoria;
 
-  @ApiPropertyOptional({ enum: ENTIDADES_AUDITADAS })
+  @ApiPropertyOptional({ enum: EnumEntidadeAuditada })
   @IsOptional()
-  @IsIn(ENTIDADES_AUDITADAS, { message: `entidade deve ser ${listarValores(ENTIDADES_AUDITADAS)}` })
+  @IsEnum(EnumEntidadeAuditada, { message: `entidade deve ser ${listarValores(EnumEntidadeAuditada)}` })
   entidade?: EnumEntidadeAuditada;
 
   @ApiPropertyOptional({ example: 1, description: 'Id do registro afetado, junto com entidade' })

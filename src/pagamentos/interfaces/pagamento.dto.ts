@@ -1,14 +1,8 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { EnumStatusPedido, STATUS_PEDIDO } from '../../pedidos/domain/pedido';
+import { EnumStatusPedido } from '../../pedidos/domain/pedido';
 import { centavosParaReais } from '../../shared/domain/dinheiro';
 import type { PagamentoSolicitado } from '../app/solicitar-pagamento.use-case';
-import {
-  EnumFormaPagamento,
-  EnumStatusPagamento,
-  FORMAS_PAGAMENTO,
-  Pagamento,
-  STATUS_PAGAMENTO,
-} from '../domain/pagamento';
+import { EnumFormaPagamento, EnumStatusPagamento, Pagamento } from '../domain/pagamento';
 
 function descreverResultado(pagamento: Pagamento): string {
   if (pagamento.status === EnumStatusPagamento.APROVADO) {
@@ -30,7 +24,7 @@ export class PagamentoDto {
   pedidoId!: number;
 
   @ApiProperty({
-    enum: STATUS_PEDIDO,
+    enum: EnumStatusPedido,
     example: EnumStatusPedido.PAGAMENTO_APROVADO,
     description: 'Status do pedido após a tentativa',
   })
@@ -39,13 +33,13 @@ export class PagamentoDto {
   @ApiProperty({ example: 1, minimum: 1 })
   tentativa!: number;
 
-  @ApiProperty({ enum: FORMAS_PAGAMENTO, example: EnumFormaPagamento.PIX })
+  @ApiProperty({ enum: EnumFormaPagamento, example: EnumFormaPagamento.PIX })
   formaPagamento!: EnumFormaPagamento;
 
   @ApiProperty({ example: 29.8, description: 'Valor cobrado, em reais' })
   valor!: number;
 
-  @ApiProperty({ enum: STATUS_PAGAMENTO, example: EnumStatusPagamento.APROVADO })
+  @ApiProperty({ enum: EnumStatusPagamento, example: EnumStatusPagamento.APROVADO })
   status!: EnumStatusPagamento;
 
   @ApiProperty({ example: 'Pagamento aprovado.' })

@@ -7,8 +7,6 @@ export const EnumSituacaoUnidade = {
 
 export type EnumSituacaoUnidade = (typeof EnumSituacaoUnidade)[keyof typeof EnumSituacaoUnidade];
 
-export const SITUACOES_UNIDADE: readonly EnumSituacaoUnidade[] = Object.values(EnumSituacaoUnidade);
-
 export interface DadosCadastraisUnidade {
   nome: string;
   endereco: string;

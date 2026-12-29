@@ -4,7 +4,7 @@ import {
   ArrayNotEmpty,
   IsArray,
   IsDefined,
-  IsIn,
+  IsEnum,
   IsInt,
   IsNotEmpty,
   IsOptional,
@@ -14,9 +14,10 @@ import {
 } from 'class-validator';
 import { CpfValido } from '../../fidelidade/interfaces/cpf.decorator';
 import { IdObrigatorio } from '../../shared/interfaces/validacao/id.decorator';
+import { listarValores } from '../../shared/interfaces/validacao/listar-valores';
 import { LIMITE_MAXIMO_BANCO } from '../../shared/interfaces/validacao/parse-id.pipe';
 import type { DadosPedidoSolicitado } from '../app/criar-pedido.use-case';
-import { CANAIS_PEDIDO, EnumCanalPedido } from '../domain/pedido';
+import { EnumCanalPedido } from '../domain/pedido';
 
 export class ItemSolicitadoDto {
   @ApiProperty({ example: 1 })
@@ -37,13 +38,13 @@ export class CriarPedidoDto {
   unidadeId!: number;
 
   @ApiProperty({
-    enum: CANAIS_PEDIDO,
+    enum: EnumCanalPedido,
     example: EnumCanalPedido.APP,
     description:
       'Canal de venda (RN01). CLIENTE logado: APP, WEB, PICKUP ou TOTEM. Equipe da unidade e ADMIN: BALCAO. Sem login: só TOTEM.',
   })
-  @IsIn(CANAIS_PEDIDO, {
-    message: `canalPedido deve ser ${CANAIS_PEDIDO.slice(0, -1).join(', ')} ou ${CANAIS_PEDIDO.at(-1)}`,
+  @IsEnum(EnumCanalPedido, {
+    message: `canalPedido deve ser ${listarValores(EnumCanalPedido)}`,
   })
   @IsNotEmpty({ message: 'canalPedido é obrigatório' })
   canalPedido!: EnumCanalPedido;

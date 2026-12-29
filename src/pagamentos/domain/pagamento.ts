@@ -9,8 +9,6 @@ export const EnumFormaPagamento = {
 
 export type EnumFormaPagamento = (typeof EnumFormaPagamento)[keyof typeof EnumFormaPagamento];
 
-export const FORMAS_PAGAMENTO: readonly EnumFormaPagamento[] = Object.values(EnumFormaPagamento);
-
 export const EnumStatusPagamento = {
   PENDENTE: 'PENDENTE',
   APROVADO: 'APROVADO',
@@ -19,8 +17,6 @@ export const EnumStatusPagamento = {
 } as const;
 
 export type EnumStatusPagamento = (typeof EnumStatusPagamento)[keyof typeof EnumStatusPagamento];
-
-export const STATUS_PAGAMENTO: readonly EnumStatusPagamento[] = Object.values(EnumStatusPagamento);
 
 export interface DadosNovoPagamento {
   pedidoId: number;

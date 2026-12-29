@@ -29,5 +29,3 @@ export const EnumUf = {
 } as const;
 
 export type EnumUf = (typeof EnumUf)[keyof typeof EnumUf];
-
-export const UFS: readonly EnumUf[] = Object.values(EnumUf);

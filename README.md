@@ -101,7 +101,8 @@ Pedidos são registrados em `POST /pedidos`, com a unidade, o canal (`canalPedid
 
 - O cliente logado pede para si pelos canais `APP`, `WEB`, `PICKUP` e `TOTEM`.
 - No `TOTEM`, o token é opcional: sem ele, o pedido fica sem cliente.
-- ATENDENTE e GERENTE registram pedidos no `BALCAO` da própria unidade, e o ADMIN no de qualquer unidade, sempre sem cliente.
+- ATENDENTE e GERENTE registram pedidos no `BALCAO` da própria unidade, e o ADMIN no de qualquer unidade. O pedido fica sem cliente, a não ser que o cliente informe o CPF da conta de fidelidade (`cpfCliente`, ver [Fidelidade](#fidelidade)).
+- O pedido pode resgatar pontos de fidelidade (`pontosResgatados`), com desconto de R$ 0,10 por ponto.
 - Preços e total vêm do cardápio da unidade; valores enviados pelo cliente são ignorados.
 - O estoque é baixado na mesma transação que registra o pedido, que começa em `AGUARDANDO_PAGAMENTO`.
 
@@ -165,15 +166,18 @@ O pedido é cancelado em `POST /pedidos/{id}/cancelamento`, com um motivo opcion
 
 | Momento                                      | Pedido com cliente                                        | Pedido sem cliente (`BALCAO` e `TOTEM` sem login)                     |
 | -------------------------------------------- | --------------------------------------------------------- | --------------------------------------------------------------------- |
-| Antes da aprovação (`AGUARDANDO_PAGAMENTO`)  | só o próprio cliente                                      | ATENDENTE e GERENTE da unidade e ADMIN; o do `TOTEM` também sem token |
+| Antes da aprovação (`AGUARDANDO_PAGAMENTO`)  | só o próprio cliente (no `BALCAO`, também a equipe)       | ATENDENTE e GERENTE da unidade e ADMIN; o do `TOTEM` também sem token |
 | Depois da aprovação, até antes de `ENTREGUE` | o próprio cliente, ATENDENTE e GERENTE da unidade e ADMIN | ATENDENTE e GERENTE da unidade e ADMIN                                |
+
+O pedido do `BALCAO` identificado pelo CPF tem cliente, mas é feito no caixa; por isso, a equipe da unidade também o cancela antes da aprovação.
 
 - A COZINHA não cancela pedidos, e a equipe cancela só pedidos da própria unidade (403 `ACESSO_NEGADO`). Sem token, fora do `TOTEM` sem cliente antes da aprovação, a resposta é 401 `LOGIN_OBRIGATORIO`.
 - O pedido entregue ou já cancelado responde 409 `PEDIDO_NAO_CANCELAVEL`.
 - Os itens voltam ao estoque da unidade, com uma movimentação `ESTORNO` ligada ao pedido.
 - Se o pagamento foi aprovado, o estorno é pedido ao gateway, e o pagamento passa a `ESTORNADO`. O mock sempre aceita o estorno. Se o gateway não responder dentro de `PAGAMENTO_TIMEOUT_MS`, o cancelamento é recusado com 409 `ESTORNO_NAO_CONFIRMADO` e nada muda; repetir o cancelamento é seguro, porque o estorno usa a mesma chave de idempotência da cobrança.
 - Uma tentativa de pagamento ainda `PENDENTE` (o gateway não respondeu, e a cobrança pode ter sido aprovada) também é estornada no cancelamento, pela mesma chave de idempotência, e passa a `ESTORNADO`. Se a aprovação chegar depois, ela é ignorada, porque a tentativa não está mais pendente.
-- O pedido fica bloqueado durante o cancelamento. O cancelamento, a devolução ao estoque, o estorno, o histórico de status e o registro `PEDIDO_CANCELADO` na auditoria são gravados na mesma transação. A auditoria não guarda o motivo, que é texto livre e pode conter dados pessoais.
+- Os pontos de fidelidade do pedido são estornados: os resgatados voltam ao saldo, e os creditados pela aprovação são retirados. Se o saldo não cobre os pontos creditados (o cliente já os gastou), o cancelamento é recusado com 409 `PONTOS_INSUFICIENTES` e nada muda.
+- O pedido fica bloqueado durante o cancelamento. O cancelamento, a devolução ao estoque, o estorno do pagamento e dos pontos, o histórico de status e o registro `PEDIDO_CANCELADO` na auditoria são gravados na mesma transação. A auditoria não guarda o motivo, que é texto livre e pode conter dados pessoais.
 
 ## Pagamentos
 
@@ -196,11 +200,86 @@ Depois de criar o pedido, solicite o pagamento em `POST /pagamentos`. O gateway 
 
 Os três casos respondem 201, com o resultado em `status` e o payload do gateway em `respostaGateway`. Não há limite de tentativas: o pedido aguarda o pagamento até ser aprovado. A falta de resposta não conta como recusa: a próxima solicitação retoma a mesma tentativa, com a mesma chave de idempotência, e consulta a transação antes de cobrar de novo. No mock, a cobrança sem resposta foi aprovada e só a resposta se perdeu; por isso, a consulta devolve `APROVADO`, sem nova cobrança e sem avançar o ciclo. O mock guarda as transações e a posição do ciclo em memória e as perde quando a API reinicia.
 
-O pedido com cliente só é pago pelo próprio cliente. O de `BALCAO` é pago pelo ATENDENTE ou GERENTE da unidade, ou pelo ADMIN. O de `TOTEM` sem cliente é pago por eles ou sem token. Um pedido que já foi pago ou foi cancelado responde 409 `PEDIDO_NAO_AGUARDA_PAGAMENTO`.
+O pedido com cliente só é pago pelo próprio cliente. O de `BALCAO`, com ou sem cliente, é pago pelo ATENDENTE ou GERENTE da unidade, ou pelo ADMIN. O de `TOTEM` sem cliente é pago por eles ou sem token. Um pedido que já foi pago ou foi cancelado responde 409 `PEDIDO_NAO_AGUARDA_PAGAMENTO`.
+
+Na aprovação, o cliente do pedido com conta de fidelidade recebe os pontos do valor pago. O pedido cujo total fica zerado pelo resgate de pontos é aprovado na criação, sem cobrança, e não aceita `POST /pagamentos` (409 `PEDIDO_NAO_AGUARDA_PAGAMENTO`).
+
+## Fidelidade
+
+O cliente adere ao programa em `POST /fidelidade/adesao`, com o CPF e o aceite. A adesão cria a conta de fidelidade e registra o consentimento `FIDELIDADE`, com a data, na mesma transação. O CPF só é coletado aqui e nunca é usado no login:
+
+```json
+{
+  "cpf": "529.982.247-25",
+  "aceiteFidelidade": true
+}
+```
+
+| Rota                         | Quem                       | O que faz                                                                                                                               |
+| ---------------------------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /fidelidade/adesao`    | CLIENTE                    | Adesão (201). Sem o aceite, 422; adesão ativa, 409 `ADESAO_JA_REALIZADA`; CPF de outra conta, 409 `CPF_JA_CADASTRADO`                   |
+| `GET /fidelidade`            | CLIENTE                    | Saldo da própria conta (`saldoPontos` e `saldoEmReais`), com o CPF mascarado (`***.982.247-**`) e a situação (`ativa`)                  |
+| `GET /fidelidade/movimentos` | CLIENTE                    | Histórico paginado de créditos, resgates e estornos, do mais recente para o mais antigo                                                 |
+| `POST /fidelidade/revogacao` | CLIENTE                    | Revoga o consentimento `FIDELIDADE` (200, com `finalidade`, `concedidoEm` e `revogadoEm`). Já revogado, 409 `CONSENTIMENTO_JA_REVOGADO` |
+| `POST /fidelidade/consulta`  | ATENDENTE, GERENTE e ADMIN | Saldo do cliente pelo CPF, no caixa (200). O CPF vai no corpo, e não na URL, para não ficar em logs de acesso                           |
+
+O cliente sem conta recebe 404 `CONTA_FIDELIDADE_NAO_ENCONTRADA` nas consultas. Cada consulta pelo CPF fica no log de auditoria (`CONTA_FIDELIDADE_CONSULTADA`), com quem consultou e o id do titular, sem o CPF.
+
+Regras de pontos:
+
+- Crédito: 1 ponto por real pago, arredondado para baixo, só depois da aprovação do pagamento e só para quem tem consentimento ativo. Pedido sem cliente não acumula pontos.
+- Resgate: `pontosResgatados` em `POST /pedidos`, R$ 0,10 por ponto. O resgate não pode passar do saldo (409 `PONTOS_INSUFICIENTES`) nem do subtotal do pedido (422 `RESGATE_MAIOR_QUE_O_TOTAL`, com o máximo de pontos na mensagem). Os pontos são baixados na mesma transação que cria o pedido, e o resgate fica no log de auditoria (`PONTOS_RESGATADOS`).
+- O resgate exige login. Nos canais do cliente, os pontos são da conta do cliente logado. No `BALCAO`, o atendente informa o CPF do cliente (`cpfCliente`); o pedido fica com esse cliente, que acumula os pontos do pagamento. Resgate no `BALCAO` sem CPF, ou CPF fora do `BALCAO`, dá 422 `CPF_CLIENTE_INVALIDO_NO_PEDIDO`; CPF sem conta de fidelidade ativa dá 404 `CONTA_FIDELIDADE_NAO_ENCONTRADA`.
+- Cancelamento: os pontos do pedido são estornados (ver [Cancelamento](#cancelamento)).
+
+```json
+{
+  "unidadeId": 1,
+  "canalPedido": "BALCAO",
+  "cpfCliente": "529.982.247-25",
+  "pontosResgatados": 10,
+  "itens": [{ "produtoId": 1, "quantidade": 1 }]
+}
+```
+
+### Revogação do consentimento
+
+O cliente pode revogar o consentimento a qualquer momento em `POST /fidelidade/revogacao`, sem corpo. O registro do consentimento não é apagado: ele recebe a data da revogação (`revogado_em`) e continua como prova do que foi consentido. A revogação fica no log de auditoria (`CONSENTIMENTO_REVOGADO`).
+
+Depois da revogação, a conta fica congelada:
+
+- O saldo é guardado, e `GET /fidelidade` mostra a conta com `ativa: false`. O histórico continua disponível.
+- Pagamentos aprovados não creditam pontos, o resgate dá 404 `CONTA_FIDELIDADE_NAO_ENCONTRADA`, e a conta não é encontrada pelo CPF no caixa.
+- O cancelamento de um pedido feito antes da revogação ainda estorna os pontos desse pedido.
+- Uma nova adesão em `POST /fidelidade/adesao`, com o mesmo CPF, registra um novo consentimento e reativa a conta com o saldo guardado. Com outro CPF, a resposta é 409 `CPF_DIFERENTE_DA_CONTA`.
+
+Para apagar o CPF e os demais dados pessoais, o cliente pede a exclusão dos dados (ver [Exclusão de dados pessoais](#exclusão-de-dados-pessoais)).
+
+## Exclusão de dados pessoais
+
+O cliente pede a exclusão dos próprios dados em `POST /usuarios/me/exclusao`, confirmando a senha. A resposta é 204, e os dados pessoais são anonimizados, sem apagar o histórico de pedidos (RN14):
+
+```json
+{ "senha": "Cuscuz@2026" }
+```
+
+- O nome passa a `Cliente anonimizado`, o e-mail é apagado e a senha é trocada por uma aleatória. O usuário fica inativo e recebe a data da anonimização (`anonimizado_em`). O login e o token atual deixam de funcionar, e o e-mail fica livre para um novo cadastro.
+- O CPF da conta de fidelidade é apagado, o saldo de pontos é descartado (movimento `ANONIMIZACAO`) e os consentimentos ativos são revogados.
+- Pedidos, pagamentos, movimentos de pontos e o histórico de status ficam, ligados a um usuário sem dados pessoais.
+- A exclusão fica no log de auditoria (`CLIENTE_ANONIMIZADO`), com a quantidade de consentimentos revogados e de pontos descartados.
+
+| Situação                                                              | Resposta                    |
+| --------------------------------------------------------------------- | --------------------------- |
+| Perfil diferente de CLIENTE                                           | 403 `FORBIDDEN`             |
+| Senha ausente                                                         | 422 `VALIDATION_ERROR`      |
+| Senha errada                                                          | 422 `SENHA_ATUAL_INCORRETA` |
+| Pedido do cliente em andamento (de `AGUARDANDO_PAGAMENTO` a `PRONTO`) | 409 `PEDIDOS_EM_ANDAMENTO`  |
+
+Com um pedido em andamento, o cliente aguarda a entrega ou cancela o pedido antes de pedir a exclusão, para que nenhum pedido fique sem quem possa pagar, cancelar ou retirar.
 
 ## Auditoria
 
-As ações sensíveis ficam registradas na tabela `log_auditoria`: a criação de pedido (`PEDIDO_CRIADO`), a entrada ou saída manual de estoque (`ESTOQUE_MOVIMENTADO`) a mudança de status do pedido, pelo pagamento aprovado ou pela equipe (`STATUS_PEDIDO_ALTERADO`), e o cancelamento do pedido (`PEDIDO_CANCELADO`). Cada registro guarda o usuário que fez a requisição (vazio no totem sem login), a data e hora, o `X-Request-Id` da requisição e um resumo da ação, sem dados pessoais. O registro é gravado na mesma transação da ação: se ela falha, nada é registrado.
+As ações sensíveis ficam registradas na tabela `log_auditoria`: a criação de pedido (`PEDIDO_CRIADO`), a entrada ou saída manual de estoque (`ESTOQUE_MOVIMENTADO`), a mudança de status do pedido, pelo pagamento aprovado ou pela equipe (`STATUS_PEDIDO_ALTERADO`), o cancelamento do pedido (`PEDIDO_CANCELADO`), o resgate de pontos (`PONTOS_RESGATADOS`), a consulta da conta de fidelidade de um cliente pelo CPF (`CONTA_FIDELIDADE_CONSULTADA`), a revogação do consentimento (`CONSENTIMENTO_REVOGADO`) e a exclusão dos dados pessoais do cliente (`CLIENTE_ANONIMIZADO`). Cada registro guarda o usuário que fez a requisição (vazio no totem sem login), a data e hora, o `X-Request-Id` da requisição e um resumo da ação, sem dados pessoais. O registro é gravado na mesma transação da ação: se ela falha, nada é registrado.
 
 O log aceita apenas inclusão: uma trigger no banco recusa `UPDATE`, `DELETE` e `TRUNCATE`. O ADMIN consulta o log em `GET /auditoria`, paginado, com filtros opcionais `acao`, `entidade`, `entidadeId` e `usuarioId`.
 
@@ -223,7 +302,7 @@ Para rodar pela linha de comando, com a API no ar:
 npx newman run docs/postman/raizes-do-nordeste.postman_collection.json --env-var baseUrl=http://localhost:3000
 ```
 
-A coleção pode ser executada mais de uma vez, mas os registros que ela cria (cliente, funcionário, unidade, categoria e produto com "Coleção" ou "Casa Forte" no nome, além das movimentações de estoque, dos pedidos e dos pagamentos desse produto, e os registros de auditoria dessas ações) ficam no banco. Para voltar ao estado do seed, zere o banco e aplique de novo as migrations e o seed:
+A coleção pode ser executada mais de uma vez, mas os registros que ela cria (cliente, funcionário, unidade, categoria e produto com "Coleção" ou "Casa Forte" no nome, além das movimentações de estoque, dos pedidos e dos pagamentos desse produto, da conta de fidelidade, dos consentimentos e dos pontos do cliente cadastrado, que termina anonimizado, e os registros de auditoria dessas ações) ficam no banco. Para voltar ao estado do seed, zere o banco e aplique de novo as migrations e o seed:
 
 ```bash
 docker compose down -v && docker compose up -d banco

@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { EnumPerfil, PERFIS } from '../../shared/domain/perfil';
+import { EnumPerfil } from '../../shared/domain/perfil';
 import { Usuario } from '../domain/usuario';
 
 export class UsuarioDto {
@@ -25,7 +25,7 @@ export class UsuarioDto {
   })
   matricula!: string | null;
 
-  @ApiProperty({ enum: PERFIS, example: EnumPerfil.CLIENTE })
+  @ApiProperty({ enum: EnumPerfil, example: EnumPerfil.CLIENTE })
   perfil!: EnumPerfil;
 
   @ApiProperty({

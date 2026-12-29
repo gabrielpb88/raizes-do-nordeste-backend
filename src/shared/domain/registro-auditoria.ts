@@ -11,8 +11,6 @@ export const EnumAcaoAuditoria = {
 
 export type EnumAcaoAuditoria = (typeof EnumAcaoAuditoria)[keyof typeof EnumAcaoAuditoria];
 
-export const ACOES_AUDITORIA: readonly EnumAcaoAuditoria[] = Object.values(EnumAcaoAuditoria);
-
 export const EnumEntidadeAuditada = {
   PEDIDO: 'pedido',
   MOVIMENTACAO_ESTOQUE: 'movimentacao_estoque',
@@ -23,8 +21,6 @@ export const EnumEntidadeAuditada = {
 } as const;
 
 export type EnumEntidadeAuditada = (typeof EnumEntidadeAuditada)[keyof typeof EnumEntidadeAuditada];
-
-export const ENTIDADES_AUDITADAS: readonly EnumEntidadeAuditada[] = Object.values(EnumEntidadeAuditada);
 
 export type DadosAuditados = Record<string, unknown>;
 

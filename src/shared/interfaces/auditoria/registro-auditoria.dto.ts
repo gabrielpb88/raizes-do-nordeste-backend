@@ -1,9 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { EnumCanalPedido } from '../../../pedidos/domain/pedido';
-import type { DadosAuditados } from '../../domain/registro-auditoria';
 import {
-  ACOES_AUDITORIA,
-  ENTIDADES_AUDITADAS,
+  type DadosAuditados,
   EnumAcaoAuditoria,
   EnumEntidadeAuditada,
   RegistroAuditoria,
@@ -21,10 +19,10 @@ export class RegistroAuditoriaDto {
   })
   usuarioId!: number | null;
 
-  @ApiProperty({ enum: ACOES_AUDITORIA, example: EnumAcaoAuditoria.PEDIDO_CRIADO })
+  @ApiProperty({ enum: EnumAcaoAuditoria, example: EnumAcaoAuditoria.PEDIDO_CRIADO })
   acao!: EnumAcaoAuditoria;
 
-  @ApiProperty({ enum: ENTIDADES_AUDITADAS, example: EnumEntidadeAuditada.PEDIDO })
+  @ApiProperty({ enum: EnumEntidadeAuditada, example: EnumEntidadeAuditada.PEDIDO })
   entidade!: EnumEntidadeAuditada;
 
   @ApiProperty({ example: '42', description: 'Id do registro afetado' })

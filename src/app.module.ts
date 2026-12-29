@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { AuthModule } from './auth/auth.module';
 import { EstoqueModule } from './estoque/estoque.module';
+import { FidelidadeModule } from './fidelidade/fidelidade.module';
 import { HealthModule } from './health/health.module';
 import { PagamentosModule } from './pagamentos/pagamentos.module';
 import { PedidosModule } from './pedidos/pedidos.module';
@@ -27,6 +28,7 @@ import { UsuariosModule } from './usuarios/usuarios.module';
     EstoqueModule,
     PedidosModule,
     PagamentosModule,
+    FidelidadeModule,
   ],
 })
 export class AppModule {}

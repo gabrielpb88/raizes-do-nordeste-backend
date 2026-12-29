@@ -8,8 +8,6 @@ export const EnumPerfil = {
 
 export type EnumPerfil = (typeof EnumPerfil)[keyof typeof EnumPerfil];
 
-export const PERFIS: readonly EnumPerfil[] = Object.values(EnumPerfil);
-
 export const PERFIS_FUNCIONARIO = [EnumPerfil.ATENDENTE, EnumPerfil.COZINHA, EnumPerfil.GERENTE] as const;
 
 export type PerfilFuncionario = (typeof PERFIS_FUNCIONARIO)[number];

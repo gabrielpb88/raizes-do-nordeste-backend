@@ -1,7 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsIn, IsNotEmpty, IsString, MaxLength } from 'class-validator';
-import type { EnumUf } from '../../shared/domain/uf';
-import { UFS } from '../../shared/domain/uf';
+import { IsEnum, IsNotEmpty, IsString, MaxLength } from 'class-validator';
+import { EnumUf } from '../../shared/domain/uf';
 import { ToUpperCase, Trim } from '../../shared/interfaces/validacao/transforms';
 
 export class DadosUnidadeDto {
@@ -26,9 +25,9 @@ export class DadosUnidadeDto {
   @IsNotEmpty({ message: 'cidade é obrigatória' })
   cidade!: string;
 
-  @ApiProperty({ example: 'PE', enum: UFS })
+  @ApiProperty({ example: EnumUf.PE, enum: EnumUf })
   @ToUpperCase()
-  @IsIn(UFS, { message: 'uf deve ser a sigla de um estado brasileiro' })
+  @IsEnum(EnumUf, { message: 'uf deve ser a sigla de um estado brasileiro' })
   uf!: EnumUf;
 
   @ApiProperty({ example: 'Seg a Sex 7h-20h; Sáb 8h-14h', maxLength: 500 })

@@ -1,9 +1,10 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsIn } from 'class-validator';
-import { EnumSituacaoUnidade, SITUACOES_UNIDADE } from '../domain/unidade';
+import { IsEnum } from 'class-validator';
+import { listarValores } from '../../shared/interfaces/validacao/listar-valores';
+import { EnumSituacaoUnidade } from '../domain/unidade';
 
 export class AlterarSituacaoUnidadeDto {
-  @ApiProperty({ enum: SITUACOES_UNIDADE, example: EnumSituacaoUnidade.ABERTA })
-  @IsIn(SITUACOES_UNIDADE, { message: 'situacao deve ser ABERTA ou FECHADA' })
+  @ApiProperty({ enum: EnumSituacaoUnidade, example: EnumSituacaoUnidade.ABERTA })
+  @IsEnum(EnumSituacaoUnidade, { message: `situacao deve ser ${listarValores(EnumSituacaoUnidade)}` })
   situacao!: EnumSituacaoUnidade;
 }

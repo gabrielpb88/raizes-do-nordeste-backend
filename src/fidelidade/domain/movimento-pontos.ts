@@ -1,11 +1,16 @@
-export const TIPOS_MOVIMENTO_PONTOS = ['CREDITO', 'RESGATE', 'ESTORNO', 'ANONIMIZACAO'] as const;
+export const EnumTipoMovimentoPontos = {
+  CREDITO: 'CREDITO',
+  RESGATE: 'RESGATE',
+  ESTORNO: 'ESTORNO',
+  ANONIMIZACAO: 'ANONIMIZACAO',
+} as const;
 
-export type TipoMovimentoPontos = (typeof TIPOS_MOVIMENTO_PONTOS)[number];
+export type EnumTipoMovimentoPontos = (typeof EnumTipoMovimentoPontos)[keyof typeof EnumTipoMovimentoPontos];
 
 export interface DadosMovimentoPontos {
   usuarioId: number;
   pedidoId: number | null;
-  tipo: TipoMovimentoPontos;
+  tipo: EnumTipoMovimentoPontos;
   pontos: number;
 }
 

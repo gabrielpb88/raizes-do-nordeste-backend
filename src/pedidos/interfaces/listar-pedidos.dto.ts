@@ -1,13 +1,10 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsIn, IsOptional } from 'class-validator';
+import { IsEnum, IsOptional } from 'class-validator';
 import { ConsultaPaginadaDto } from '../../shared/interfaces/paginacao/consulta-paginada.dto';
 import { IdOpcional } from '../../shared/interfaces/validacao/id.decorator';
+import { listarValores } from '../../shared/interfaces/validacao/listar-valores';
 import type { ConsultaPedidos } from '../app/listar-pedidos.use-case';
-import { CANAIS_PEDIDO, EnumCanalPedido, EnumStatusPedido, STATUS_PEDIDO } from '../domain/pedido';
-
-function listarValores(valores: readonly string[]): string {
-  return `${valores.slice(0, -1).join(', ')} ou ${valores.at(-1)}`;
-}
+import { EnumCanalPedido, EnumStatusPedido } from '../domain/pedido';
 
 export class ListarPedidosDto extends ConsultaPaginadaDto {
   @ApiPropertyOptional({
@@ -17,14 +14,14 @@ export class ListarPedidosDto extends ConsultaPaginadaDto {
   @IdOpcional('unidadeId')
   unidadeId?: number;
 
-  @ApiPropertyOptional({ enum: CANAIS_PEDIDO, example: EnumCanalPedido.TOTEM })
+  @ApiPropertyOptional({ enum: EnumCanalPedido, example: EnumCanalPedido.TOTEM })
   @IsOptional()
-  @IsIn(CANAIS_PEDIDO, { message: `canalPedido deve ser ${listarValores(CANAIS_PEDIDO)}` })
+  @IsEnum(EnumCanalPedido, { message: `canalPedido deve ser ${listarValores(EnumCanalPedido)}` })
   canalPedido?: EnumCanalPedido;
 
-  @ApiPropertyOptional({ enum: STATUS_PEDIDO, example: EnumStatusPedido.AGUARDANDO_PAGAMENTO })
+  @ApiPropertyOptional({ enum: EnumStatusPedido, example: EnumStatusPedido.AGUARDANDO_PAGAMENTO })
   @IsOptional()
-  @IsIn(STATUS_PEDIDO, { message: `status deve ser ${listarValores(STATUS_PEDIDO)}` })
+  @IsEnum(EnumStatusPedido, { message: `status deve ser ${listarValores(EnumStatusPedido)}` })
   status?: EnumStatusPedido;
 
   paraConsulta(): ConsultaPedidos {

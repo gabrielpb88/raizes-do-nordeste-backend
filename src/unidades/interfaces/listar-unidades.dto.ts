@@ -1,14 +1,14 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsEnum, IsOptional, IsString, MaxLength } from 'class-validator';
 import { ConsultaPaginadaDto } from '../../shared/interfaces/paginacao/consulta-paginada.dto';
+import { listarValores } from '../../shared/interfaces/validacao/listar-valores';
 import { Trim } from '../../shared/interfaces/validacao/transforms';
-import type { EnumSituacaoUnidade } from '../domain/unidade';
-import { SITUACOES_UNIDADE } from '../domain/unidade';
+import { EnumSituacaoUnidade } from '../domain/unidade';
 
 export class ListarUnidadesDto extends ConsultaPaginadaDto {
-  @ApiPropertyOptional({ enum: SITUACOES_UNIDADE })
+  @ApiPropertyOptional({ enum: EnumSituacaoUnidade })
   @IsOptional()
-  @IsIn(SITUACOES_UNIDADE, { message: 'situacao deve ser ABERTA ou FECHADA' })
+  @IsEnum(EnumSituacaoUnidade, { message: `situacao deve ser ${listarValores(EnumSituacaoUnidade)}` })
   situacao?: EnumSituacaoUnidade;
 
   @ApiPropertyOptional({

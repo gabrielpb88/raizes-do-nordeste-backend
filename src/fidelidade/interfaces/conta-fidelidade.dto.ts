@@ -1,9 +1,8 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { centavosParaReais } from '../../shared/domain/dinheiro';
-import type { TipoMovimentoPontos } from '../domain/movimento-pontos';
 import { ContaFidelidade } from '../domain/conta-fidelidade';
 import { mascararCpf } from '../domain/cpf';
-import { MovimentoPontos, TIPOS_MOVIMENTO_PONTOS } from '../domain/movimento-pontos';
+import { EnumTipoMovimentoPontos, MovimentoPontos } from '../domain/movimento-pontos';
 import { descontoDoResgate } from '../domain/regras-de-pontos';
 
 export class ContaFidelidadeDto {
@@ -19,12 +18,20 @@ export class ContaFidelidadeDto {
   @ApiProperty({ example: '2026-12-28T12:00:00.000Z' })
   aderiuEm!: string;
 
-  static deConta(conta: ContaFidelidade): ContaFidelidadeDto {
+  @ApiProperty({
+    example: true,
+    description:
+      'false depois da revogação do consentimento: o saldo fica guardado, mas não recebe créditos nem permite resgates até uma nova adesão',
+  })
+  ativa!: boolean;
+
+  static deConta(conta: ContaFidelidade, ativa: boolean): ContaFidelidadeDto {
     return {
       cpf: mascararCpf(conta.cpf),
       saldoPontos: conta.saldoPontos,
       saldoEmReais: centavosParaReais(descontoDoResgate(conta.saldoPontos)),
       aderiuEm: conta.aderiuEm.toISOString(),
+      ativa,
     };
   }
 }
@@ -36,8 +43,8 @@ export class MovimentoPontosDto {
   @ApiProperty({ type: Number, nullable: true, example: 10 })
   pedidoId!: number | null;
 
-  @ApiProperty({ enum: TIPOS_MOVIMENTO_PONTOS, example: 'CREDITO' })
-  tipo!: TipoMovimentoPontos;
+  @ApiProperty({ enum: EnumTipoMovimentoPontos, example: EnumTipoMovimentoPontos.CREDITO })
+  tipo!: EnumTipoMovimentoPontos;
 
   @ApiProperty({
     example: 50,

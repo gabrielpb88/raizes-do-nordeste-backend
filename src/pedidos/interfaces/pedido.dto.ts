@@ -3,14 +3,7 @@ import { centavosParaReais } from '../../shared/domain/dinheiro';
 import { PedidoComHistorico } from '../app/buscar-pedido.use-case';
 import { ItemPedido } from '../domain/item-pedido';
 import { MudancaDeStatusRegistrada } from '../domain/mudanca-de-status';
-import {
-  CANAIS_PEDIDO,
-  EnumCanalPedido,
-  EnumStatusPedido,
-  Pedido,
-  STATUS_NA_FILA_DA_COZINHA,
-  STATUS_PEDIDO,
-} from '../domain/pedido';
+import { EnumCanalPedido, EnumStatusPedido, Pedido, STATUS_NA_FILA_DA_COZINHA } from '../domain/pedido';
 
 export class ItemPedidoDto {
   @ApiProperty({ example: 1 })
@@ -57,10 +50,10 @@ export class PedidoDto {
   })
   clienteId!: number | null;
 
-  @ApiProperty({ enum: CANAIS_PEDIDO, example: EnumCanalPedido.APP })
+  @ApiProperty({ enum: EnumCanalPedido, example: EnumCanalPedido.APP })
   canalPedido!: EnumCanalPedido;
 
-  @ApiProperty({ enum: STATUS_PEDIDO, example: EnumStatusPedido.AGUARDANDO_PAGAMENTO })
+  @ApiProperty({ enum: EnumStatusPedido, example: EnumStatusPedido.AGUARDANDO_PAGAMENTO })
   status!: EnumStatusPedido;
 
   @ApiProperty({ type: [ItemPedidoDto] })
@@ -135,14 +128,14 @@ export class PedidosPaginadosDto {
 
 export class MudancaDeStatusDto {
   @ApiProperty({
-    enum: STATUS_PEDIDO,
+    enum: EnumStatusPedido,
     nullable: true,
     example: null,
     description: 'null na criação do pedido',
   })
   statusAnterior!: EnumStatusPedido | null;
 
-  @ApiProperty({ enum: STATUS_PEDIDO, example: EnumStatusPedido.AGUARDANDO_PAGAMENTO })
+  @ApiProperty({ enum: EnumStatusPedido, example: EnumStatusPedido.AGUARDANDO_PAGAMENTO })
   statusNovo!: EnumStatusPedido;
 
   @ApiProperty({ example: '2026-12-19T12:00:00.000Z' })
@@ -190,7 +183,7 @@ export class PedidoNaFilaDto {
   @ApiProperty({ example: 1 })
   unidadeId!: number;
 
-  @ApiProperty({ enum: CANAIS_PEDIDO, example: EnumCanalPedido.BALCAO })
+  @ApiProperty({ enum: EnumCanalPedido, example: EnumCanalPedido.BALCAO })
   canalPedido!: EnumCanalPedido;
 
   @ApiProperty({ enum: STATUS_NA_FILA_DA_COZINHA, example: EnumStatusPedido.PAGAMENTO_APROVADO })

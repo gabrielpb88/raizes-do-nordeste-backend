@@ -15,8 +15,6 @@ export const EnumCanalPedido = {
 
 export type EnumCanalPedido = (typeof EnumCanalPedido)[keyof typeof EnumCanalPedido];
 
-export const CANAIS_PEDIDO: readonly EnumCanalPedido[] = Object.values(EnumCanalPedido);
-
 export const EnumStatusPedido = {
   AGUARDANDO_PAGAMENTO: 'AGUARDANDO_PAGAMENTO',
   PAGAMENTO_APROVADO: 'PAGAMENTO_APROVADO',
@@ -28,8 +26,6 @@ export const EnumStatusPedido = {
 } as const;
 
 export type EnumStatusPedido = (typeof EnumStatusPedido)[keyof typeof EnumStatusPedido];
-
-export const STATUS_PEDIDO: readonly EnumStatusPedido[] = Object.values(EnumStatusPedido);
 
 export const STATUS_NA_FILA_DA_COZINHA: readonly EnumStatusPedido[] = [
   EnumStatusPedido.PAGAMENTO_APROVADO,

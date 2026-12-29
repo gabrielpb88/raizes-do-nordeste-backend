@@ -219,6 +219,9 @@ export class Cenario {
     );
     await this.prisma.client.movimentacaoEstoque.deleteMany({ where: movimentacoesCriadas });
     await this.prisma.client.pagamento.deleteMany({ where: { pedido: pedidosCriados } });
+    await this.prisma.client.movimentoPontos.deleteMany({
+      where: { OR: [{ usuarioId: { in: this.usuariosCriados } }, { pedido: pedidosCriados }] },
+    });
     await this.prisma.client.pedido.deleteMany({ where: pedidosCriados });
     await this.prisma.client.produtoUnidade.deleteMany({
       where: {
@@ -231,6 +234,8 @@ export class Cenario {
     await this.prisma.client.categoria.deleteMany({
       where: { id: { in: this.categoriasCriadas } },
     });
+    await this.prisma.client.contaFidelidade.deleteMany({ where: { usuarioId: { in: this.usuariosCriados } } });
+    await this.prisma.client.consentimento.deleteMany({ where: { usuarioId: { in: this.usuariosCriados } } });
     await this.prisma.client.usuario.deleteMany({
       where: { id: { in: this.usuariosCriados } },
     });
