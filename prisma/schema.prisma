@@ -43,22 +43,25 @@ enum Perfil {
 }
 
 model Usuario {
-  id        Int      @id @default(autoincrement())
-  unidadeId Int?     @map("unidade_id")
-  nome      String   @db.VarChar(100)
-  email     String?  @unique @db.VarChar(254)
-  matricula String?  @unique @db.Char(4)
-  senhaHash String   @map("senha_hash") @db.VarChar(255)
-  perfil    Perfil
-  ativo     Boolean  @default(true)
-  criadoEm  DateTime @default(now()) @map("criado_em") @db.Timestamptz(3)
-  unidade   Unidade? @relation(fields: [unidadeId], references: [id], onDelete: Restrict)
+  id            Int       @id @default(autoincrement())
+  unidadeId     Int?      @map("unidade_id")
+  nome          String    @db.VarChar(100)
+  email         String?   @unique @db.VarChar(254)
+  matricula     String?   @unique @db.Char(4)
+  senhaHash     String    @map("senha_hash") @db.VarChar(255)
+  perfil        Perfil
+  ativo         Boolean   @default(true)
+  criadoEm      DateTime  @default(now()) @map("criado_em") @db.Timestamptz(3)
+  anonimizadoEm DateTime? @map("anonimizado_em") @db.Timestamptz(3)
+  unidade       Unidade?  @relation(fields: [unidadeId], references: [id], onDelete: Restrict)
 
   movimentacoesEstoque MovimentacaoEstoque[]
   pedidos              Pedido[]                @relation("PedidoCliente")
   pedidosRegistrados   Pedido[]                @relation("PedidoRegistradoPor")
   mudancasDeStatus     PedidoStatusHistorico[]
   registrosAuditoria   LogAuditoria[]
+  consentimentos       Consentimento[]
+  contaFidelidade      ContaFidelidade?
 
   @@index([unidadeId, perfil])
   @@map("usuario")
@@ -176,6 +179,7 @@ model Pedido {
   historicoStatus    PedidoStatusHistorico[]
   movimentacoes      MovimentacaoEstoque[]
   pagamentos         Pagamento[]
+  movimentosPontos   MovimentoPontos[]
 
   @@index([unidadeId, status, criadoEm])
   @@index([unidadeId, canalPedido, criadoEm])
@@ -263,4 +267,58 @@ model LogAuditoria {
   @@index([usuarioId])
   @@index([acao, criadoEm])
   @@map("log_auditoria")
+}
+
+enum FinalidadeConsentimento {
+  FIDELIDADE
+  CAMPANHAS
+
+  @@map("finalidade_consentimento")
+}
+
+model Consentimento {
+  id          Int                     @id @default(autoincrement())
+  usuarioId   Int                     @map("usuario_id")
+  finalidade  FinalidadeConsentimento
+  concedidoEm DateTime                @default(now()) @map("concedido_em") @db.Timestamptz(3)
+  revogadoEm  DateTime?               @map("revogado_em") @db.Timestamptz(3)
+  usuario     Usuario                 @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+
+  @@index([usuarioId, finalidade])
+  @@map("consentimento")
+}
+
+model ContaFidelidade {
+  usuarioId   Int               @id @map("usuario_id")
+  cpf         String?           @unique @db.Char(11)
+  saldoPontos Int               @default(0) @map("saldo_pontos")
+  aderiuEm    DateTime          @default(now()) @map("aderiu_em") @db.Timestamptz(3)
+  usuario     Usuario           @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+  movimentos  MovimentoPontos[]
+
+  @@map("conta_fidelidade")
+}
+
+enum TipoMovimentoPontos {
+  CREDITO
+  RESGATE
+  ESTORNO
+  ANONIMIZACAO
+
+  @@map("tipo_movimento_pontos")
+}
+
+model MovimentoPontos {
+  id        Int                 @id @default(autoincrement())
+  usuarioId Int                 @map("usuario_id")
+  pedidoId  Int?                @map("pedido_id")
+  tipo      TipoMovimentoPontos
+  pontos    Int
+  criadoEm  DateTime            @default(now()) @map("criado_em") @db.Timestamptz(3)
+  conta     ContaFidelidade     @relation(fields: [usuarioId], references: [usuarioId], onDelete: Restrict)
+  pedido    Pedido?             @relation(fields: [pedidoId], references: [id], onDelete: Restrict)
+
+  @@index([usuarioId, criadoEm])
+  @@index([pedidoId])
+  @@map("movimento_pontos")
 }

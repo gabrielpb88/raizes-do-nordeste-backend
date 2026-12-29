@@ -1,6 +1,6 @@
 import { ExecutionContext, ForbiddenException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { Perfil } from '../../shared/domain/perfil';
+import { EnumPerfil } from '../../shared/domain/perfil';
 import { UsuarioAutenticado } from '../../shared/domain/usuario-autenticado';
 import { RolesGuard } from './roles.guard';
 
@@ -12,7 +12,7 @@ function contexto(usuario: UsuarioAutenticado): ExecutionContext {
   } as unknown as ExecutionContext;
 }
 
-function guarda(perfis: Perfil[]): RolesGuard {
+function guarda(perfis: EnumPerfil[]): RolesGuard {
   return new RolesGuard({
     getAllAndOverride: () => perfis,
   } as unknown as Reflector);

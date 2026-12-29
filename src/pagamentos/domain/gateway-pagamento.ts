@@ -1,13 +1,13 @@
-import { FormaPagamento } from './pagamento';
+import { EnumFormaPagamento, EnumStatusPagamento } from './pagamento';
 
 export interface Cobranca {
   chaveIdempotencia: string;
   valorEmCentavos: number;
-  formaPagamento: FormaPagamento;
+  formaPagamento: EnumFormaPagamento;
 }
 
 export interface RespostaGateway {
-  status: 'APROVADO' | 'RECUSADO';
+  status: typeof EnumStatusPagamento.APROVADO | typeof EnumStatusPagamento.RECUSADO;
   idTransacaoExterna: string;
   payload: Record<string, string>;
 }

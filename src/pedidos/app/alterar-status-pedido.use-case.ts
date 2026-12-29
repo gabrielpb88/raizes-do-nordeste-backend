@@ -6,6 +6,7 @@ import { Pedido, StatusAlteravelPelaEquipe } from '../domain/pedido';
 import { PedidoNaoEncontrado } from '../domain/pedido-nao-encontrado.error';
 import { PedidoRepository } from '../domain/pedido.repository';
 import { garantirPermissaoParaAlterarStatus } from '../domain/permissoes-pedido';
+import { EnumAcaoAuditoria, EnumEntidadeAuditada } from '../../shared/domain/registro-auditoria';
 
 @Injectable()
 export class AlterarStatusPedidoUseCase {
@@ -32,8 +33,8 @@ export class AlterarStatusPedidoUseCase {
       await this.pedidos.registrarMudancaDeStatus({ pedidoId, statusAnterior, statusNovo: novo, usuarioId: ator.id });
       await this.auditoria.registrar({
         usuarioId: ator.id,
-        acao: 'STATUS_PEDIDO_ALTERADO',
-        entidade: 'pedido',
+        acao: EnumAcaoAuditoria.STATUS_PEDIDO_ALTERADO,
+        entidade: EnumEntidadeAuditada.PEDIDO,
         entidadeId: pedidoId,
         dados: { statusAnterior, statusNovo: novo },
       });

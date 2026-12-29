@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { montarResultadoPaginado, Paginacao, ResultadoPaginado } from '../../shared/app/paginacao';
 import { AcessoNegado } from '../../shared/domain/acesso-negado.error';
 import { garantirAcessoAUnidade } from '../../shared/domain/escopo-unidade';
-import { PerfilFuncionario } from '../../shared/domain/perfil';
+import { EnumPerfil, PerfilFuncionario } from '../../shared/domain/perfil';
 import { UsuarioAutenticado } from '../../shared/domain/usuario-autenticado';
 import { perfisGerenciadosPor } from '../domain/gestao-funcionarios';
 import { Usuario } from '../domain/usuario';
@@ -36,7 +36,7 @@ export class ListarFuncionariosUseCase {
     const { itens, total } = await this.usuarios.listarFuncionarios(
       {
         perfis: filtro.perfil ? [filtro.perfil] : gerenciados,
-        unidadeId: ator.perfil === 'ADMIN' ? filtro.unidadeId : (ator.unidadeId ?? undefined),
+        unidadeId: ator.perfil === EnumPerfil.ADMIN ? filtro.unidadeId : (ator.unidadeId ?? undefined),
         ativo: filtro.ativo,
       },
       paginacao,

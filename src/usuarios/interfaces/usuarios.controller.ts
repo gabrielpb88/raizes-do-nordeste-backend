@@ -11,6 +11,7 @@ import {
   ApiTags,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
+import { EnumPerfil } from '../../shared/domain/perfil';
 import type { UsuarioAutenticado } from '../../shared/domain/usuario-autenticado';
 import { Autenticado } from '../../shared/interfaces/auth/autenticado.decorator';
 import { Publica } from '../../shared/interfaces/auth/publica.decorator';
@@ -19,10 +20,11 @@ import { RespostaErroDto } from '../../shared/interfaces/erros/resposta-erro.dto
 import { ParseIdPipe } from '../../shared/interfaces/validacao/parse-id.pipe';
 import { BuscarUsuarioUseCase } from '../app/buscar-usuario.use-case';
 import { CadastrarClienteUseCase } from '../app/cadastrar-cliente.use-case';
+import { ExcluirDadosPessoaisUseCase } from '../app/excluir-dados-pessoais.use-case';
 import { RedefinirSenhaUseCase } from '../app/redefinir-senha.use-case';
 import { TrocarPropriaSenhaUseCase } from '../app/trocar-propria-senha.use-case';
 import { CadastrarClienteDto } from './cadastrar-cliente.dto';
-import { RedefinirSenhaDto, TrocarPropriaSenhaDto } from './senhas.dto';
+import { ExcluirDadosPessoaisDto, RedefinirSenhaDto, TrocarPropriaSenhaDto } from './senhas.dto';
 import { UsuarioDto } from './usuario.dto';
 
 @ApiTags('usuarios')
@@ -33,6 +35,7 @@ export class UsuariosController {
     private readonly buscarUsuario: BuscarUsuarioUseCase,
     private readonly trocarPropriaSenha: TrocarPropriaSenhaUseCase,
     private readonly redefinirSenha: RedefinirSenhaUseCase,
+    private readonly excluirDadosPessoais: ExcluirDadosPessoaisUseCase,
   ) {}
 
   @Post()
@@ -87,8 +90,36 @@ export class UsuariosController {
     await this.trocarPropriaSenha.executar(usuario, dados.senhaAtual, dados.novaSenha);
   }
 
+  @Post('me/exclusao')
+  @Autenticado(EnumPerfil.CLIENTE)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: 'Exclui os dados pessoais do próprio cliente (anonimização)',
+    description:
+      'Só o CLIENTE, para a própria conta, confirmando a senha (RF13, RN14). O nome é substituído, o e-mail é apagado e a senha deixa de valer: o login e o token atual param de funcionar, e o e-mail fica livre para um novo cadastro. O CPF da fidelidade é apagado, o saldo de pontos é descartado e os consentimentos ativos são revogados. Pedidos, pagamentos e históricos ficam, sem identificação pessoal. Recusada enquanto houver pedido do cliente em andamento (AGUARDANDO_PAGAMENTO até PRONTO). Registrada na auditoria (CLIENTE_ANONIMIZADO).',
+  })
+  @ApiNoContentResponse({ description: 'Dados anonimizados' })
+  @ApiBadRequestResponse({
+    type: RespostaErroDto,
+    description: 'Corpo da requisição não é um JSON válido (BAD_REQUEST)',
+  })
+  @ApiUnprocessableEntityResponse({
+    type: RespostaErroDto,
+    description: 'Senha ausente (VALIDATION_ERROR) ou incorreta (SENHA_ATUAL_INCORRETA)',
+  })
+  @ApiConflictResponse({
+    type: RespostaErroDto,
+    description: 'Cliente com pedidos em andamento (PEDIDOS_EM_ANDAMENTO)',
+  })
+  async excluirDados(
+    @UsuarioLogado() usuario: UsuarioAutenticado,
+    @Body() dados: ExcluirDadosPessoaisDto,
+  ): Promise<void> {
+    await this.excluirDadosPessoais.executar(usuario, dados.senha);
+  }
+
   @Patch(':id/senha')
-  @Autenticado('ADMIN', 'GERENTE')
+  @Autenticado(EnumPerfil.ADMIN, EnumPerfil.GERENTE)
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({
     summary: 'Redefine a senha de outro usuário',

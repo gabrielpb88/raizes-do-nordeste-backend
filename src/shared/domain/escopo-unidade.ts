@@ -1,9 +1,9 @@
 import { AcessoNegado } from './acesso-negado.error';
-import { ehPerfilFuncionario } from './perfil';
+import { EnumPerfil, ehPerfilFuncionario } from './perfil';
 import { UsuarioAutenticado } from './usuario-autenticado';
 
 export function podeAcessarUnidade(usuario: UsuarioAutenticado, unidadeId: number): boolean {
-  if (usuario.perfil === 'ADMIN') {
+  if (usuario.perfil === EnumPerfil.ADMIN) {
     return true;
   }
 

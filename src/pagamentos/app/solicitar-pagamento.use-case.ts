@@ -1,27 +1,29 @@
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
-import { Pedido, StatusPedido } from '../../pedidos/domain/pedido';
+import { ProgramaDeFidelidade } from '../../fidelidade/app/programa-de-fidelidade';
+import { EnumStatusPedido, Pedido } from '../../pedidos/domain/pedido';
 import { PedidoNaoEncontrado } from '../../pedidos/domain/pedido-nao-encontrado.error';
 import { PedidoRepository } from '../../pedidos/domain/pedido.repository';
 import { Auditoria } from '../../shared/app/auditoria';
 import { UnitOfWork } from '../../shared/app/unit-of-work';
 import { UsuarioAutenticado } from '../../shared/domain/usuario-autenticado';
 import { GatewayPagamento, GatewayDePagamentoTimeout, RespostaGateway } from '../domain/gateway-pagamento';
-import { FormaPagamento, Pagamento } from '../domain/pagamento';
+import { EnumFormaPagamento, EnumStatusPagamento, Pagamento } from '../domain/pagamento';
 import { PagamentoRepository } from '../domain/pagamento.repository';
 import { garantirPermissaoParaPagarPedido } from '../domain/permissoes-pagamento';
 import { comTimeout } from './com-timeout';
+import { EnumAcaoAuditoria, EnumEntidadeAuditada } from '../../shared/domain/registro-auditoria';
 
 export const TIMEOUT_GATEWAY_MS = Symbol('TIMEOUT_GATEWAY_MS');
 
 export interface DadosSolicitacaoPagamento {
   pedidoId: number;
-  formaPagamento: FormaPagamento;
+  formaPagamento: EnumFormaPagamento;
 }
 
 export interface PagamentoSolicitado {
   pagamento: Pagamento;
-  statusPedido: StatusPedido;
+  statusPedido: EnumStatusPedido;
 }
 
 interface TentativaAberta {
@@ -37,6 +39,7 @@ export class SolicitarPagamentoUseCase {
     private readonly gateway: GatewayPagamento,
     private readonly unitOfWork: UnitOfWork,
     private readonly auditoria: Auditoria,
+    private readonly fidelidade: ProgramaDeFidelidade,
     @Inject(TIMEOUT_GATEWAY_MS) private readonly timeoutMs: number,
   ) {}
 
@@ -116,16 +119,21 @@ export class SolicitarPagamentoUseCase {
     pagamento.registrarResposta(resposta);
     const salvo = await this.pagamentos.salvar(pagamento);
 
-    if (salvo.status === 'APROVADO') {
+    if (salvo.status === EnumStatusPagamento.APROVADO) {
       pedido.aprovarPagamento();
       await this.salvarMudancaDeStatus(pedido);
+
+      if (pedido.clienteId !== null) {
+        await this.fidelidade.creditar(pedido.clienteId, pedido.id!, pedido.totalEmCentavos);
+      }
+
       await this.auditoria.registrar({
         usuarioId: ator?.id ?? null,
-        acao: 'STATUS_PEDIDO_ALTERADO',
-        entidade: 'pedido',
+        acao: EnumAcaoAuditoria.STATUS_PEDIDO_ALTERADO,
+        entidade: EnumEntidadeAuditada.PEDIDO,
         entidadeId: pedido.id!,
         dados: {
-          statusAnterior: 'AGUARDANDO_PAGAMENTO',
+          statusAnterior: EnumStatusPedido.AGUARDANDO_PAGAMENTO,
           statusNovo: pedido.status,
           pagamentoId: salvo.id,
           tentativa: salvo.tentativa,
@@ -140,7 +148,7 @@ export class SolicitarPagamentoUseCase {
     await this.pedidos.salvar(pedido);
     await this.pedidos.registrarMudancaDeStatus({
       pedidoId: pedido.id!,
-      statusAnterior: 'AGUARDANDO_PAGAMENTO',
+      statusAnterior: EnumStatusPedido.AGUARDANDO_PAGAMENTO,
       statusNovo: pedido.status,
       usuarioId: null,
     });

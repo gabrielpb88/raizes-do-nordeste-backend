@@ -1,9 +1,12 @@
 import { Module } from '@nestjs/common';
+import { FidelidadeModule } from '../fidelidade/fidelidade.module';
+import { PedidosModule } from '../pedidos/pedidos.module';
 import { UnidadesModule } from '../unidades/unidades.module';
 import { AlterarAtivoFuncionarioUseCase } from './app/alterar-ativo-funcionario.use-case';
 import { BuscarUsuarioUseCase } from './app/buscar-usuario.use-case';
 import { CadastrarClienteUseCase } from './app/cadastrar-cliente.use-case';
 import { CadastrarFuncionarioUseCase } from './app/cadastrar-funcionario.use-case';
+import { ExcluirDadosPessoaisUseCase } from './app/excluir-dados-pessoais.use-case';
 import { ListarFuncionariosUseCase } from './app/listar-funcionarios.use-case';
 import { RedefinirSenhaUseCase } from './app/redefinir-senha.use-case';
 import { TrocarPropriaSenhaUseCase } from './app/trocar-propria-senha.use-case';
@@ -17,7 +20,7 @@ import { FuncionariosController } from './interfaces/funcionarios.controller';
 import { UsuariosController } from './interfaces/usuarios.controller';
 
 @Module({
-  imports: [UnidadesModule],
+  imports: [UnidadesModule, PedidosModule, FidelidadeModule],
   controllers: [UsuariosController, FuncionariosController],
   providers: [
     CadastrarClienteUseCase,
@@ -27,6 +30,7 @@ import { UsuariosController } from './interfaces/usuarios.controller';
     CadastrarFuncionarioUseCase,
     ListarFuncionariosUseCase,
     AlterarAtivoFuncionarioUseCase,
+    ExcluirDadosPessoaisUseCase,
     { provide: UsuarioRepository, useClass: PrismaUsuarioRepository },
     { provide: PasswordHasher, useClass: Argon2PasswordHasher },
     { provide: GeradorMatricula, useClass: GeradorMatriculaAleatoria },

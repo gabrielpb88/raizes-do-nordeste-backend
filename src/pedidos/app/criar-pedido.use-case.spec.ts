@@ -1,6 +1,7 @@
 import { EstoqueInsuficiente } from '../../estoque/domain/estoque-insuficiente.error';
 import { EstoqueRepository } from '../../estoque/domain/estoque.repository';
 import { MovimentacaoEstoque } from '../../estoque/domain/movimentacao-estoque';
+import { ProgramaDeFidelidade } from '../../fidelidade/app/programa-de-fidelidade';
 import { Auditoria, PaginaAuditoria } from '../../shared/app/auditoria';
 import { UnitOfWork } from '../../shared/app/unit-of-work';
 import { EventoAuditoria } from '../../shared/domain/registro-auditoria';
@@ -62,6 +63,7 @@ class PedidoRepositoryEmMemoria extends PedidoRepository {
       subtotalEmCentavos: pedido.subtotalEmCentavos,
       descontoEmCentavos: pedido.descontoEmCentavos,
       totalEmCentavos: pedido.totalEmCentavos,
+      pontosResgatados: 0,
       motivoCancelamento: null,
       canceladoEm: null,
       criadoEm: new Date(),
@@ -76,6 +78,10 @@ class PedidoRepositoryEmMemoria extends PedidoRepository {
     this.mudancas.push(mudanca);
 
     return Promise.resolve();
+  }
+
+  possuiPedidoEmAndamento(): Promise<boolean> {
+    return Promise.resolve(false);
   }
 }
 
@@ -163,6 +169,7 @@ describe('CriarPedidoUseCase', () => {
       new UnitOfWorkImediata(),
       buscarUnidade(unidadeAberta),
       auditoria,
+      {} as ProgramaDeFidelidade,
     );
   }
 

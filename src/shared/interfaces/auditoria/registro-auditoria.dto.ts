@@ -1,6 +1,13 @@
 import { ApiProperty } from '@nestjs/swagger';
-import type { AcaoAuditoria, DadosAuditados, EntidadeAuditada } from '../../domain/registro-auditoria';
-import { ACOES_AUDITORIA, ENTIDADES_AUDITADAS, RegistroAuditoria } from '../../domain/registro-auditoria';
+import { EnumCanalPedido } from '../../../pedidos/domain/pedido';
+import type { DadosAuditados } from '../../domain/registro-auditoria';
+import {
+  ACOES_AUDITORIA,
+  ENTIDADES_AUDITADAS,
+  EnumAcaoAuditoria,
+  EnumEntidadeAuditada,
+  RegistroAuditoria,
+} from '../../domain/registro-auditoria';
 
 export class RegistroAuditoriaDto {
   @ApiProperty({ example: 1 })
@@ -14,11 +21,11 @@ export class RegistroAuditoriaDto {
   })
   usuarioId!: number | null;
 
-  @ApiProperty({ enum: ACOES_AUDITORIA, example: 'PEDIDO_CRIADO' })
-  acao!: AcaoAuditoria;
+  @ApiProperty({ enum: ACOES_AUDITORIA, example: EnumAcaoAuditoria.PEDIDO_CRIADO })
+  acao!: EnumAcaoAuditoria;
 
-  @ApiProperty({ enum: ENTIDADES_AUDITADAS, example: 'pedido' })
-  entidade!: EntidadeAuditada;
+  @ApiProperty({ enum: ENTIDADES_AUDITADAS, example: EnumEntidadeAuditada.PEDIDO })
+  entidade!: EnumEntidadeAuditada;
 
   @ApiProperty({ example: '42', description: 'Id do registro afetado' })
   entidadeId!: string;
@@ -30,7 +37,7 @@ export class RegistroAuditoriaDto {
     description: 'Resumo da ação, sem dados pessoais',
     example: {
       unidadeId: 1,
-      canalPedido: 'APP',
+      canalPedido: EnumCanalPedido.APP,
       itens: [{ produtoId: 3, quantidade: 2 }],
       totalEmCentavos: 2980,
     },

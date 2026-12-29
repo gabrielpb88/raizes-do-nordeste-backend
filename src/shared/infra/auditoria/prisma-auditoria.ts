@@ -2,9 +2,9 @@ import { Injectable } from '@nestjs/common';
 import { Auditoria, PaginaAuditoria } from '../../app/auditoria';
 import { calcularDeslocamento, Paginacao } from '../../app/paginacao';
 import {
-  AcaoAuditoria,
   DadosAuditados,
-  EntidadeAuditada,
+  EnumAcaoAuditoria,
+  EnumEntidadeAuditada,
   EventoAuditoria,
   FiltroAuditoria,
 } from '../../domain/registro-auditoria';
@@ -62,8 +62,8 @@ export class PrismaAuditoria extends Auditoria {
       itens: registros.map((registro) => ({
         id: registro.id,
         usuarioId: registro.usuarioId,
-        acao: registro.acao as AcaoAuditoria,
-        entidade: registro.entidade as EntidadeAuditada,
+        acao: registro.acao as EnumAcaoAuditoria,
+        entidade: registro.entidade as EnumEntidadeAuditada,
         entidadeId: registro.entidadeId,
         dados: registro.dados as DadosAuditados | null,
         requestId: registro.requestId,

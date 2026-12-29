@@ -1,6 +1,7 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags, ApiUnprocessableEntityResponse } from '@nestjs/swagger';
 import { ListarAuditoriaUseCase } from '../../app/listar-auditoria.use-case';
+import { EnumPerfil } from '../../domain/perfil';
 import { Autenticado } from '../auth/autenticado.decorator';
 import { RespostaErroDto } from '../erros/resposta-erro.dto';
 import { ListarAuditoriaDto } from './listar-auditoria.dto';
@@ -12,7 +13,7 @@ export class AuditoriaController {
   constructor(private readonly listarAuditoria: ListarAuditoriaUseCase) {}
 
   @Get()
-  @Autenticado('ADMIN')
+  @Autenticado(EnumPerfil.ADMIN)
   @ApiOperation({
     summary: 'Lista o log de auditoria',
     description:

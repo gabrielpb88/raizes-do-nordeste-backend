@@ -1,7 +1,7 @@
-import { Perfil } from './perfil';
+import { EnumPerfil } from './perfil';
 
 export interface UsuarioAutenticado {
   id: number;
-  perfil: Perfil;
+  perfil: EnumPerfil;
   unidadeId: number | null;
 }

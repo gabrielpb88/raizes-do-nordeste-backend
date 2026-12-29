@@ -9,6 +9,7 @@ import {
   ApiTags,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
+import { EnumPerfil } from '../../shared/domain/perfil';
 import type { UsuarioAutenticado } from '../../shared/domain/usuario-autenticado';
 import { Autenticado } from '../../shared/interfaces/auth/autenticado.decorator';
 import { UsuarioLogado } from '../../shared/interfaces/auth/usuario-logado.decorator';
@@ -27,7 +28,7 @@ import { FuncionariosPaginadosDto, UsuarioDto } from './usuario.dto';
   type: RespostaErroDto,
   description: 'Dados da requisição inválidos (VALIDATION_ERROR)',
 })
-@Autenticado('ADMIN', 'GERENTE')
+@Autenticado(EnumPerfil.ADMIN, EnumPerfil.GERENTE)
 @Controller('usuarios/funcionarios')
 export class FuncionariosController {
   constructor(

@@ -1,6 +1,6 @@
 import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { Perfil } from '../../shared/domain/perfil';
+import { EnumPerfil } from '../../shared/domain/perfil';
 import { UsuarioAutenticado } from '../../shared/domain/usuario-autenticado';
 import { PERFIS_PERMITIDOS } from '../../shared/interfaces/auth/autenticado.decorator';
 
@@ -9,7 +9,7 @@ export class RolesGuard implements CanActivate {
   constructor(private readonly reflector: Reflector) {}
 
   canActivate(contexto: ExecutionContext): boolean {
-    const perfis = this.reflector.getAllAndOverride<Perfil[] | undefined>(PERFIS_PERMITIDOS, [
+    const perfis = this.reflector.getAllAndOverride<EnumPerfil[] | undefined>(PERFIS_PERMITIDOS, [
       contexto.getHandler(),
       contexto.getClass(),
     ]);

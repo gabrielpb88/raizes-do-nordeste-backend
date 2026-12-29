@@ -10,6 +10,7 @@ import {
   ApiTags,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
+import { EnumPerfil } from '../../shared/domain/perfil';
 import type { UsuarioAutenticado } from '../../shared/domain/usuario-autenticado';
 import { AutenticacaoOpcional } from '../../shared/interfaces/auth/autenticacao-opcional.decorator';
 import { Autenticado } from '../../shared/interfaces/auth/autenticado.decorator';
@@ -112,7 +113,7 @@ export class PedidosController {
   }
 
   @Get('fila')
-  @Autenticado('ADMIN', 'GERENTE', 'ATENDENTE', 'COZINHA')
+  @Autenticado(EnumPerfil.ADMIN, EnumPerfil.GERENTE, EnumPerfil.ATENDENTE, EnumPerfil.COZINHA)
   @ApiOperation({
     summary: 'Consulta a fila da cozinha',
     description:
@@ -158,7 +159,7 @@ export class PedidosController {
   }
 
   @Patch(':id/status')
-  @Autenticado('ADMIN', 'GERENTE', 'ATENDENTE', 'COZINHA')
+  @Autenticado(EnumPerfil.ADMIN, EnumPerfil.GERENTE, EnumPerfil.ATENDENTE, EnumPerfil.COZINHA)
   @ApiOperation({
     summary: 'Avança o status do pedido',
     description:

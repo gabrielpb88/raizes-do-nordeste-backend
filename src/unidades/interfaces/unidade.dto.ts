@@ -1,8 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
-import type { Uf } from '../../shared/domain/uf';
+import type { EnumUf } from '../../shared/domain/uf';
 import { UFS } from '../../shared/domain/uf';
-import type { SituacaoUnidade } from '../domain/unidade';
-import { SITUACOES_UNIDADE, Unidade } from '../domain/unidade';
+import { EnumSituacaoUnidade, SITUACOES_UNIDADE, Unidade } from '../domain/unidade';
 
 export class UnidadeDto {
   @ApiProperty({ example: 1 })
@@ -18,13 +17,13 @@ export class UnidadeDto {
   cidade!: string;
 
   @ApiProperty({ example: 'PE', enum: UFS })
-  uf!: Uf;
+  uf!: EnumUf;
 
   @ApiProperty({ example: 'Seg a Sex 7h-20h; Sáb 8h-14h' })
   horarioFuncionamento!: string;
 
-  @ApiProperty({ enum: SITUACOES_UNIDADE, example: 'ABERTA' })
-  situacao!: SituacaoUnidade;
+  @ApiProperty({ enum: SITUACOES_UNIDADE, example: EnumSituacaoUnidade.ABERTA })
+  situacao!: EnumSituacaoUnidade;
 
   @ApiProperty({ example: '2026-12-12T18:00:00.000Z' })
   criadoEm!: string;

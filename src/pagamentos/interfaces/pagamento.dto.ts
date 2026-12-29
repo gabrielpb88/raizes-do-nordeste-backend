@@ -1,17 +1,21 @@
 import { ApiProperty } from '@nestjs/swagger';
-import type { StatusPedido } from '../../pedidos/domain/pedido';
-import { STATUS_PEDIDO } from '../../pedidos/domain/pedido';
+import { EnumStatusPedido, STATUS_PEDIDO } from '../../pedidos/domain/pedido';
 import { centavosParaReais } from '../../shared/domain/dinheiro';
 import type { PagamentoSolicitado } from '../app/solicitar-pagamento.use-case';
-import type { FormaPagamento, StatusPagamento } from '../domain/pagamento';
-import { FORMAS_PAGAMENTO, Pagamento, STATUS_PAGAMENTO } from '../domain/pagamento';
+import {
+  EnumFormaPagamento,
+  EnumStatusPagamento,
+  FORMAS_PAGAMENTO,
+  Pagamento,
+  STATUS_PAGAMENTO,
+} from '../domain/pagamento';
 
 function descreverResultado(pagamento: Pagamento): string {
-  if (pagamento.status === 'APROVADO') {
+  if (pagamento.status === EnumStatusPagamento.APROVADO) {
     return 'Pagamento aprovado.';
   }
 
-  if (pagamento.status === 'PENDENTE') {
+  if (pagamento.status === EnumStatusPagamento.PENDENTE) {
     return 'O serviço de pagamento não respondeu. Solicite novamente: a mesma transação será consultada, sem cobrar duas vezes.';
   }
 
@@ -25,20 +29,24 @@ export class PagamentoDto {
   @ApiProperty({ example: 1 })
   pedidoId!: number;
 
-  @ApiProperty({ enum: STATUS_PEDIDO, example: 'PAGAMENTO_APROVADO', description: 'Status do pedido após a tentativa' })
-  statusPedido!: StatusPedido;
+  @ApiProperty({
+    enum: STATUS_PEDIDO,
+    example: EnumStatusPedido.PAGAMENTO_APROVADO,
+    description: 'Status do pedido após a tentativa',
+  })
+  statusPedido!: EnumStatusPedido;
 
   @ApiProperty({ example: 1, minimum: 1 })
   tentativa!: number;
 
-  @ApiProperty({ enum: FORMAS_PAGAMENTO, example: 'PIX' })
-  formaPagamento!: FormaPagamento;
+  @ApiProperty({ enum: FORMAS_PAGAMENTO, example: EnumFormaPagamento.PIX })
+  formaPagamento!: EnumFormaPagamento;
 
   @ApiProperty({ example: 29.8, description: 'Valor cobrado, em reais' })
   valor!: number;
 
-  @ApiProperty({ enum: STATUS_PAGAMENTO, example: 'APROVADO' })
-  status!: StatusPagamento;
+  @ApiProperty({ enum: STATUS_PAGAMENTO, example: EnumStatusPagamento.APROVADO })
+  status!: EnumStatusPagamento;
 
   @ApiProperty({ example: 'Pagamento aprovado.' })
   mensagem!: string;
@@ -51,7 +59,7 @@ export class PagamentoDto {
     example: {
       gateway: 'MOCK',
       idTransacao: 'mock_5f0c2a52-3a8e-4b7e-9d0f-6a1d2b3c4d5e',
-      status: 'APROVADO',
+      status: EnumStatusPagamento.APROVADO,
       codigo: '00',
       mensagem: 'Transação aprovada.',
       processadoEm: '2026-12-19T12:00:00.000Z',

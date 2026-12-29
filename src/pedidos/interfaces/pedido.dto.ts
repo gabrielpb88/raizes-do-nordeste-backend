@@ -3,8 +3,14 @@ import { centavosParaReais } from '../../shared/domain/dinheiro';
 import { PedidoComHistorico } from '../app/buscar-pedido.use-case';
 import { ItemPedido } from '../domain/item-pedido';
 import { MudancaDeStatusRegistrada } from '../domain/mudanca-de-status';
-import type { CanalPedido, StatusPedido } from '../domain/pedido';
-import { CANAIS_PEDIDO, Pedido, STATUS_PEDIDO } from '../domain/pedido';
+import {
+  CANAIS_PEDIDO,
+  EnumCanalPedido,
+  EnumStatusPedido,
+  Pedido,
+  STATUS_NA_FILA_DA_COZINHA,
+  STATUS_PEDIDO,
+} from '../domain/pedido';
 
 export class ItemPedidoDto {
   @ApiProperty({ example: 1 })
@@ -51,11 +57,11 @@ export class PedidoDto {
   })
   clienteId!: number | null;
 
-  @ApiProperty({ enum: CANAIS_PEDIDO, example: 'APP' })
-  canalPedido!: CanalPedido;
+  @ApiProperty({ enum: CANAIS_PEDIDO, example: EnumCanalPedido.APP })
+  canalPedido!: EnumCanalPedido;
 
-  @ApiProperty({ enum: STATUS_PEDIDO, example: 'AGUARDANDO_PAGAMENTO' })
-  status!: StatusPedido;
+  @ApiProperty({ enum: STATUS_PEDIDO, example: EnumStatusPedido.AGUARDANDO_PAGAMENTO })
+  status!: EnumStatusPedido;
 
   @ApiProperty({ type: [ItemPedidoDto] })
   itens!: ItemPedidoDto[];
@@ -63,8 +69,11 @@ export class PedidoDto {
   @ApiProperty({ example: 29.8, description: 'Soma dos itens, em reais' })
   subtotal!: number;
 
-  @ApiProperty({ example: 0, description: 'Desconto aplicado, em reais' })
+  @ApiProperty({ example: 0, description: 'Desconto aplicado, em reais (R$ 0,10 por ponto resgatado)' })
   desconto!: number;
+
+  @ApiProperty({ example: 0, description: 'Pontos de fidelidade resgatados no pedido' })
+  pontosResgatados!: number;
 
   @ApiProperty({ example: 29.8, description: 'Valor a pagar, em reais' })
   total!: number;
@@ -98,6 +107,7 @@ export class PedidoDto {
       itens: pedido.itens.map((item) => ItemPedidoDto.deItem(item)),
       subtotal: centavosParaReais(pedido.subtotalEmCentavos),
       desconto: centavosParaReais(pedido.descontoEmCentavos),
+      pontosResgatados: pedido.pontosResgatados,
       total: centavosParaReais(pedido.totalEmCentavos),
       criadoEm: pedido.criadoEm!.toISOString(),
       motivoCancelamento: pedido.motivoCancelamento,
@@ -130,10 +140,10 @@ export class MudancaDeStatusDto {
     example: null,
     description: 'null na criação do pedido',
   })
-  statusAnterior!: StatusPedido | null;
+  statusAnterior!: EnumStatusPedido | null;
 
-  @ApiProperty({ enum: STATUS_PEDIDO, example: 'AGUARDANDO_PAGAMENTO' })
-  statusNovo!: StatusPedido;
+  @ApiProperty({ enum: STATUS_PEDIDO, example: EnumStatusPedido.AGUARDANDO_PAGAMENTO })
+  statusNovo!: EnumStatusPedido;
 
   @ApiProperty({ example: '2026-12-19T12:00:00.000Z' })
   criadoEm!: string;
@@ -180,11 +190,11 @@ export class PedidoNaFilaDto {
   @ApiProperty({ example: 1 })
   unidadeId!: number;
 
-  @ApiProperty({ enum: CANAIS_PEDIDO, example: 'BALCAO' })
-  canalPedido!: CanalPedido;
+  @ApiProperty({ enum: CANAIS_PEDIDO, example: EnumCanalPedido.BALCAO })
+  canalPedido!: EnumCanalPedido;
 
-  @ApiProperty({ enum: ['PAGAMENTO_APROVADO', 'EM_PREPARO'], example: 'PAGAMENTO_APROVADO' })
-  status!: StatusPedido;
+  @ApiProperty({ enum: STATUS_NA_FILA_DA_COZINHA, example: EnumStatusPedido.PAGAMENTO_APROVADO })
+  status!: EnumStatusPedido;
 
   @ApiProperty({ type: [ItemNaFilaDto] })
   itens!: ItemNaFilaDto[];

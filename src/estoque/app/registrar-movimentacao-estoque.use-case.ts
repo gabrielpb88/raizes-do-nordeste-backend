@@ -8,6 +8,7 @@ import { EstoqueInsuficiente } from '../domain/estoque-insuficiente.error';
 import { EstoqueRepository } from '../domain/estoque.repository';
 import { MovimentacaoEstoque, TipoMovimentacaoManual } from '../domain/movimentacao-estoque';
 import { garantirPermissaoParaMovimentarEstoque } from '../domain/permissoes-estoque';
+import { EnumAcaoAuditoria, EnumEntidadeAuditada } from '../../shared/domain/registro-auditoria';
 
 export interface DadosMovimentacaoManual {
   unidadeId: number;
@@ -55,8 +56,8 @@ export class RegistrarMovimentacaoEstoqueUseCase {
 
       await this.auditoria.registrar({
         usuarioId: ator.id,
-        acao: 'ESTOQUE_MOVIMENTADO',
-        entidade: 'movimentacao_estoque',
+        acao: EnumAcaoAuditoria.ESTOQUE_MOVIMENTADO,
+        entidade: EnumEntidadeAuditada.MOVIMENTACAO_ESTOQUE,
         entidadeId: salva.id!,
         dados: {
           unidadeId: salva.unidadeId,

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { GatewayPagamento, RespostaEstorno } from '../src/pagamentos/domain/gateway-pagamento';
-import { StatusPagamento } from '../src/pagamentos/domain/pagamento';
-import { StatusPedido } from '../src/pedidos/domain/pedido';
+import { EnumStatusPagamento } from '../src/pagamentos/domain/pagamento';
+import { EnumStatusPedido } from '../src/pedidos/domain/pedido';
 import { PedidoDetalhadoDto, PedidoDto } from '../src/pedidos/interfaces/pedido.dto';
 import { CategoriaDto } from '../src/produtos/interfaces/categoria.dto';
 import { ProdutoDto } from '../src/produtos/interfaces/produto.dto';
@@ -43,7 +43,7 @@ describe('Cancelamento do pedido (e2e)', () => {
     return resposta.body as PedidoDto;
   }
 
-  async function registrarPagamento(pedido: PedidoDto, status: StatusPagamento, statusPedido?: StatusPedido) {
+  async function registrarPagamento(pedido: PedidoDto, status: EnumStatusPagamento, statusPedido?: EnumStatusPedido) {
     if (statusPedido) {
       await cenario.prisma.client.pedido.update({ where: { id: pedido.id }, data: { status: statusPedido } });
     }
@@ -79,7 +79,7 @@ describe('Cancelamento do pedido (e2e)', () => {
     });
   }
 
-  async function statusDoPedido(pedidoId: number): Promise<StatusPedido> {
+  async function statusDoPedido(pedidoId: number): Promise<EnumStatusPedido> {
     const pedido = await cenario.prisma.client.pedido.findUniqueOrThrow({ where: { id: pedidoId } });
 
     return pedido.status;
@@ -158,6 +158,7 @@ describe('Cancelamento do pedido (e2e)', () => {
           statusAnterior: 'AGUARDANDO_PAGAMENTO',
           itens: [{ produtoId: produto.id, quantidade: 2 }],
           pagamentoEstornadoId: null,
+          pontosEstornados: 0,
         },
       ],
     ]);

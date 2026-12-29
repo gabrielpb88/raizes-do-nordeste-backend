@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { EstoqueInsuficiente } from '../../estoque/domain/estoque-insuficiente.error';
 import { EstoqueRepository } from '../../estoque/domain/estoque.repository';
-import { MovimentacaoEstoque } from '../../estoque/domain/movimentacao-estoque';
+import { EnumTipoMovimentacao, MovimentacaoEstoque } from '../../estoque/domain/movimentacao-estoque';
+import { ProgramaDeFidelidade } from '../../fidelidade/app/programa-de-fidelidade';
 import { ProdutoNaoEncontrado } from '../../produtos/domain/produto-nao-encontrado.error';
 import { Auditoria } from '../../shared/app/auditoria';
 import { UnitOfWork } from '../../shared/app/unit-of-work';
@@ -9,12 +10,17 @@ import { UsuarioAutenticado } from '../../shared/domain/usuario-autenticado';
 import { BuscarUnidadeUseCase } from '../../unidades/app/buscar-unidade.use-case';
 import { UnidadeFechada } from '../../unidades/domain/unidade-fechada.error';
 import { ItemPedido } from '../domain/item-pedido';
-import { CanalPedido, Pedido } from '../domain/pedido';
+import { EnumCanalPedido, EnumStatusPedido, Pedido } from '../domain/pedido';
 import { PedidoRepository } from '../domain/pedido.repository';
-import { clienteDoPedido, garantirPermissaoParaCriarPedido } from '../domain/permissoes-pedido';
+import {
+  clienteDoPedido,
+  garantirPermissaoParaCriarPedido,
+  garantirUsoDaFidelidadeNoPedido,
+} from '../domain/permissoes-pedido';
 import { ProdutoIndisponivel } from '../domain/produto-indisponivel.error';
 import { ProdutoParaVenda } from '../domain/produto-para-venda';
 import { ProdutoParaVendaRepository } from '../domain/produto-para-venda.repository';
+import { EnumAcaoAuditoria, EnumEntidadeAuditada } from '../../shared/domain/registro-auditoria';
 
 export interface ItemSolicitado {
   produtoId: number;
@@ -23,8 +29,10 @@ export interface ItemSolicitado {
 
 export interface DadosPedidoSolicitado {
   unidadeId: number;
-  canalPedido: CanalPedido;
+  canalPedido: EnumCanalPedido;
   itens: ItemSolicitado[];
+  cpfCliente?: string | null;
+  pontosResgatados?: number;
 }
 
 @Injectable()
@@ -36,10 +44,15 @@ export class CriarPedidoUseCase {
     private readonly unitOfWork: UnitOfWork,
     private readonly buscarUnidade: BuscarUnidadeUseCase,
     private readonly auditoria: Auditoria,
+    private readonly fidelidade: ProgramaDeFidelidade,
   ) {}
 
   async executar(ator: UsuarioAutenticado | null, dados: DadosPedidoSolicitado): Promise<Pedido> {
+    const cpfCliente = dados.cpfCliente ?? null;
+    const pontosResgatados = dados.pontosResgatados ?? 0;
+
     garantirPermissaoParaCriarPedido(ator, dados.canalPedido, dados.unidadeId);
+    garantirUsoDaFidelidadeNoPedido(ator, dados.canalPedido, cpfCliente, pontosResgatados);
 
     const unidade = await this.buscarUnidade.executar(dados.unidadeId);
 
@@ -48,12 +61,14 @@ export class CriarPedidoUseCase {
     }
 
     const produtos = await this.carregarProdutos(dados.unidadeId, dados.itens);
+    const clienteId = cpfCliente ? await this.fidelidade.clientePeloCpf(cpfCliente) : clienteDoPedido(ator);
 
     const pedido = Pedido.criar({
       unidadeId: dados.unidadeId,
       canalPedido: dados.canalPedido,
-      clienteId: clienteDoPedido(ator),
+      clienteId,
       registradoPorId: ator?.id ?? null,
+      pontosResgatados,
       itens: dados.itens.map((item) => {
         const produto = produtos.get(item.produtoId)!;
 
@@ -84,8 +99,8 @@ export class CriarPedidoUseCase {
 
       await this.auditoria.registrar({
         usuarioId: ator?.id ?? null,
-        acao: 'PEDIDO_CRIADO',
-        entidade: 'pedido',
+        acao: EnumAcaoAuditoria.PEDIDO_CRIADO,
+        entidade: EnumEntidadeAuditada.PEDIDO,
         entidadeId: salvo.id!,
         dados: {
           unidadeId: salvo.unidadeId,
@@ -95,8 +110,53 @@ export class CriarPedidoUseCase {
         },
       });
 
-      return salvo;
+      if (salvo.pontosResgatados > 0) {
+        await this.resgatarPontos(ator, salvo);
+      }
+
+      return salvo.totalEmCentavos === 0 ? this.aprovarSemCobranca(ator, salvo) : salvo;
     });
+  }
+
+  private async resgatarPontos(ator: UsuarioAutenticado | null, pedido: Pedido): Promise<void> {
+    const movimento = await this.fidelidade.resgatar(pedido.clienteId!, pedido.id!, pedido.pontosResgatados);
+
+    await this.auditoria.registrar({
+      usuarioId: ator?.id ?? null,
+      acao: EnumAcaoAuditoria.PONTOS_RESGATADOS,
+      entidade: EnumEntidadeAuditada.MOVIMENTO_PONTOS,
+      entidadeId: movimento.id,
+      dados: {
+        pedidoId: pedido.id,
+        pontos: pedido.pontosResgatados,
+        descontoEmCentavos: pedido.descontoEmCentavos,
+      },
+    });
+  }
+
+  private async aprovarSemCobranca(ator: UsuarioAutenticado | null, pedido: Pedido): Promise<Pedido> {
+    pedido.aprovarPagamento();
+    const aprovado = await this.pedidos.salvar(pedido);
+
+    await this.pedidos.registrarMudancaDeStatus({
+      pedidoId: aprovado.id!,
+      statusAnterior: EnumStatusPedido.AGUARDANDO_PAGAMENTO,
+      statusNovo: aprovado.status,
+      usuarioId: null,
+    });
+    await this.auditoria.registrar({
+      usuarioId: ator?.id ?? null,
+      acao: EnumAcaoAuditoria.STATUS_PEDIDO_ALTERADO,
+      entidade: EnumEntidadeAuditada.PEDIDO,
+      entidadeId: aprovado.id!,
+      dados: {
+        statusAnterior: EnumStatusPedido.AGUARDANDO_PAGAMENTO,
+        statusNovo: aprovado.status,
+        pagoComPontos: true,
+      },
+    });
+
+    return aprovado;
   }
 
   private async carregarProdutos(unidadeId: number, itens: ItemSolicitado[]): Promise<Map<number, ProdutoParaVenda>> {
@@ -130,7 +190,7 @@ export class CriarPedidoUseCase {
       MovimentacaoEstoque.criar({
         unidadeId: pedido.unidadeId,
         produtoId: item.produtoId,
-        tipo: 'SAIDA',
+        tipo: EnumTipoMovimentacao.SAIDA,
         quantidade: item.quantidade,
         usuarioId: pedido.registradoPorId,
         pedidoId: pedido.id!,

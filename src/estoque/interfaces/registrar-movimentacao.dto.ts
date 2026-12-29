@@ -3,7 +3,7 @@ import { IsIn, IsInt, IsNotEmpty, Max, Min } from 'class-validator';
 import { IdObrigatorio } from '../../shared/interfaces/validacao/id.decorator';
 import type { DadosMovimentacaoManual } from '../app/registrar-movimentacao-estoque.use-case';
 import type { TipoMovimentacaoManual } from '../domain/movimentacao-estoque';
-import { TIPOS_MOVIMENTACAO_MANUAL } from '../domain/movimentacao-estoque';
+import { EnumTipoMovimentacao, TIPOS_MOVIMENTACAO_MANUAL } from '../domain/movimentacao-estoque';
 
 export const QUANTIDADE_MAXIMA = 100000;
 
@@ -18,7 +18,7 @@ export class RegistrarMovimentacaoDto {
 
   @ApiProperty({
     enum: TIPOS_MOVIMENTACAO_MANUAL,
-    example: 'ENTRADA',
+    example: EnumTipoMovimentacao.ENTRADA,
     description:
       'ENTRADA soma ao saldo; SAIDA subtrai (perda, consumo). ESTORNO é registrado só pelo sistema, quando um pedido é cancelado.',
   })

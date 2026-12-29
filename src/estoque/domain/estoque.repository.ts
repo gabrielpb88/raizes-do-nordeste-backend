@@ -1,5 +1,5 @@
 import { Paginacao } from '../../shared/app/paginacao';
-import { MovimentacaoEstoque, TipoMovimentacao } from './movimentacao-estoque';
+import { EnumTipoMovimentacao, MovimentacaoEstoque } from './movimentacao-estoque';
 import { SaldoEmEstoque } from './saldo-em-estoque';
 
 export interface FiltroSaldos {
@@ -14,7 +14,7 @@ export interface PaginaSaldos {
 export interface FiltroMovimentacoes {
   unidadeId: number;
   produtoId?: number;
-  tipo?: TipoMovimentacao;
+  tipo?: EnumTipoMovimentacao;
 }
 
 export interface PaginaMovimentacoes {

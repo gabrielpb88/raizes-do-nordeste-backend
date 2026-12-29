@@ -1,6 +1,6 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { IsIn, IsOptional } from 'class-validator';
-import type { TipoMovimentacao } from '../domain/movimentacao-estoque';
+import type { EnumTipoMovimentacao } from '../domain/movimentacao-estoque';
 import { TIPOS_MOVIMENTACAO } from '../domain/movimentacao-estoque';
 import { ConsultarEstoqueDto } from './consultar-estoque.dto';
 
@@ -10,5 +10,5 @@ export class ListarMovimentacoesDto extends ConsultarEstoqueDto {
   @IsIn(TIPOS_MOVIMENTACAO, {
     message: 'tipo deve ser ENTRADA, SAIDA ou ESTORNO',
   })
-  tipo?: TipoMovimentacao;
+  tipo?: EnumTipoMovimentacao;
 }

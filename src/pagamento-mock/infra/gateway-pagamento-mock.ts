@@ -7,10 +7,21 @@ import {
   RespostaEstorno,
   RespostaGateway,
 } from '../../pagamentos/domain/gateway-pagamento';
+import { EnumStatusPagamento } from '../../pagamentos/domain/pagamento';
 
-export const CICLO_DE_RESULTADOS = ['APROVADO', 'RECUSADO', 'SEM_RESPOSTA'] as const;
+const EnumResultadoSimulado = {
+  APROVADO: 'APROVADO',
+  RECUSADO: 'RECUSADO',
+  SEM_RESPOSTA: 'SEM_RESPOSTA',
+} as const;
 
-type ResultadoSimulado = (typeof CICLO_DE_RESULTADOS)[number];
+type EnumResultadoSimulado = (typeof EnumResultadoSimulado)[keyof typeof EnumResultadoSimulado];
+
+export const CICLO_DE_RESULTADOS = [
+  EnumResultadoSimulado.APROVADO,
+  EnumResultadoSimulado.RECUSADO,
+  EnumResultadoSimulado.SEM_RESPOSTA,
+] as const;
 
 @Injectable()
 export class GatewayPagamentoMock extends GatewayPagamento {
@@ -32,10 +43,14 @@ export class GatewayPagamentoMock extends GatewayPagamento {
     }
 
     const resultado = this.proximoResultado();
-    const resposta = this.processar(resultado === 'RECUSADO' ? 'RECUSADO' : 'APROVADO');
+    const resposta = this.processar(
+      resultado === EnumResultadoSimulado.RECUSADO ? EnumStatusPagamento.RECUSADO : EnumStatusPagamento.APROVADO,
+    );
     this.transacoes.set(cobranca.chaveIdempotencia, resposta);
 
-    return resultado === 'SEM_RESPOSTA' ? new Promise<RespostaGateway>(() => {}) : Promise.resolve(resposta);
+    return resultado === EnumResultadoSimulado.SEM_RESPOSTA
+      ? new Promise<RespostaGateway>(() => {})
+      : Promise.resolve(resposta);
   }
 
   estornar(estorno: Estorno): Promise<RespostaEstorno> {
@@ -56,7 +71,7 @@ export class GatewayPagamentoMock extends GatewayPagamento {
         gateway: 'MOCK',
         idTransacao,
         idEstorno,
-        status: 'ESTORNADO',
+        status: EnumStatusPagamento.ESTORNADO,
         codigo: '00',
         mensagem: 'Estorno realizado.',
         processadoEm: new Date().toISOString(),
@@ -67,7 +82,7 @@ export class GatewayPagamentoMock extends GatewayPagamento {
     return Promise.resolve(resposta);
   }
 
-  private proximoResultado(): ResultadoSimulado {
+  private proximoResultado(): EnumResultadoSimulado {
     const resultado = CICLO_DE_RESULTADOS[this.cobrancasProcessadas % CICLO_DE_RESULTADOS.length];
     this.cobrancasProcessadas++;
 
@@ -84,8 +99,8 @@ export class GatewayPagamentoMock extends GatewayPagamento {
         gateway: 'MOCK',
         idTransacao: idTransacaoExterna,
         status,
-        codigo: status === 'APROVADO' ? '00' : '51',
-        mensagem: status === 'APROVADO' ? 'Transação aprovada.' : 'Transação não autorizada.',
+        codigo: status === EnumStatusPagamento.APROVADO ? '00' : '51',
+        mensagem: status === EnumStatusPagamento.APROVADO ? 'Transação aprovada.' : 'Transação não autorizada.',
         processadoEm: new Date().toISOString(),
       },
     };

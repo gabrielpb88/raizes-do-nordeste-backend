@@ -2,7 +2,7 @@ import { AcessoNegado } from '../../shared/domain/acesso-negado.error';
 import { UsuarioAutenticado } from '../../shared/domain/usuario-autenticado';
 import { LoginObrigatorio } from './login-obrigatorio.error';
 import { ItemPedido } from './item-pedido';
-import { CanalPedido, Pedido, StatusAlteravelPelaEquipe } from './pedido';
+import { EnumCanalPedido, Pedido, StatusAlteravelPelaEquipe } from './pedido';
 import {
   clienteDoPedido,
   EscopoDosPedidos,
@@ -21,7 +21,7 @@ const gerenteDeOutraUnidade: UsuarioAutenticado = { id: 3, perfil: 'GERENTE', un
 const cozinha: UsuarioAutenticado = { id: 4, perfil: 'COZINHA', unidadeId: UNIDADE_ID };
 const admin: UsuarioAutenticado = { id: 5, perfil: 'ADMIN', unidadeId: null };
 
-const casos: { descricao: string; ator: UsuarioAutenticado | null; canal: CanalPedido; erro?: unknown }[] = [
+const casos: { descricao: string; ator: UsuarioAutenticado | null; canal: EnumCanalPedido; erro?: unknown }[] = [
   { descricao: 'sem login no TOTEM', ator: null, canal: 'TOTEM' },
   { descricao: 'sem login no APP', ator: null, canal: 'APP', erro: LoginObrigatorio },
   { descricao: 'CLIENTE no PICKUP', ator: cliente, canal: 'PICKUP' },
@@ -100,6 +100,7 @@ const pedidoDoCliente = Pedido.restaurar({
   subtotalEmCentavos: 1000,
   descontoEmCentavos: 0,
   totalEmCentavos: 1000,
+  pontosResgatados: 0,
   motivoCancelamento: null,
   canceladoEm: null,
   criadoEm: new Date(),

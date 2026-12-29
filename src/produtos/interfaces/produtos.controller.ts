@@ -10,6 +10,7 @@ import {
   ApiTags,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
+import { EnumPerfil } from '../../shared/domain/perfil';
 import { AlterarAtivoDto } from '../../shared/interfaces/alterar-ativo.dto';
 import { Autenticado } from '../../shared/interfaces/auth/autenticado.decorator';
 import { Publica } from '../../shared/interfaces/auth/publica.decorator';
@@ -88,7 +89,7 @@ export class ProdutosController {
   }
 
   @Post()
-  @Autenticado('ADMIN')
+  @Autenticado(EnumPerfil.ADMIN)
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
     summary: 'Cadastra um produto',
@@ -107,7 +108,7 @@ export class ProdutosController {
   }
 
   @Put(':id')
-  @Autenticado('ADMIN')
+  @Autenticado(EnumPerfil.ADMIN)
   @ApiOperation({
     summary: 'Substitui os dados cadastrais de um produto',
     description:
@@ -126,7 +127,7 @@ export class ProdutosController {
   }
 
   @Patch(':id/ativo')
-  @Autenticado('ADMIN')
+  @Autenticado(EnumPerfil.ADMIN)
   @ApiOperation({
     summary: 'Ativa ou inativa um produto na rede',
     description:

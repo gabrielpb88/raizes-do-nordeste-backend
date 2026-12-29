@@ -1,23 +1,37 @@
 import type { RespostaEstorno, RespostaGateway } from './gateway-pagamento';
 
-export const FORMAS_PAGAMENTO = ['PIX', 'CARTAO_CREDITO', 'CARTAO_DEBITO', 'VOUCHER_PAT'] as const;
+export const EnumFormaPagamento = {
+  PIX: 'PIX',
+  CARTAO_CREDITO: 'CARTAO_CREDITO',
+  CARTAO_DEBITO: 'CARTAO_DEBITO',
+  VOUCHER_PAT: 'VOUCHER_PAT',
+} as const;
 
-export type FormaPagamento = (typeof FORMAS_PAGAMENTO)[number];
+export type EnumFormaPagamento = (typeof EnumFormaPagamento)[keyof typeof EnumFormaPagamento];
 
-export const STATUS_PAGAMENTO = ['PENDENTE', 'APROVADO', 'RECUSADO', 'ESTORNADO'] as const;
+export const FORMAS_PAGAMENTO: readonly EnumFormaPagamento[] = Object.values(EnumFormaPagamento);
 
-export type StatusPagamento = (typeof STATUS_PAGAMENTO)[number];
+export const EnumStatusPagamento = {
+  PENDENTE: 'PENDENTE',
+  APROVADO: 'APROVADO',
+  RECUSADO: 'RECUSADO',
+  ESTORNADO: 'ESTORNADO',
+} as const;
+
+export type EnumStatusPagamento = (typeof EnumStatusPagamento)[keyof typeof EnumStatusPagamento];
+
+export const STATUS_PAGAMENTO: readonly EnumStatusPagamento[] = Object.values(EnumStatusPagamento);
 
 export interface DadosNovoPagamento {
   pedidoId: number;
   tentativa: number;
   chaveIdempotencia: string;
-  formaPagamento: FormaPagamento;
+  formaPagamento: EnumFormaPagamento;
   valorEmCentavos: number;
 }
 
 interface DadosPagamento extends DadosNovoPagamento {
-  status: StatusPagamento;
+  status: EnumStatusPagamento;
   idTransacaoExterna: string | null;
   payloadResposta: Record<string, string> | null;
 }
@@ -35,7 +49,12 @@ export class Pagamento {
   ) {}
 
   static criar(dados: DadosNovoPagamento): Pagamento {
-    return new Pagamento({ ...dados, status: 'PENDENTE', idTransacaoExterna: null, payloadResposta: null });
+    return new Pagamento({
+      ...dados,
+      status: EnumStatusPagamento.PENDENTE,
+      idTransacaoExterna: null,
+      payloadResposta: null,
+    });
   }
 
   static restaurar({ id, criadoEm, ...dados }: PropriedadesPagamento): Pagamento {
@@ -54,7 +73,7 @@ export class Pagamento {
     return this.dados.chaveIdempotencia;
   }
 
-  get formaPagamento(): FormaPagamento {
+  get formaPagamento(): EnumFormaPagamento {
     return this.dados.formaPagamento;
   }
 
@@ -62,7 +81,7 @@ export class Pagamento {
     return this.dados.valorEmCentavos;
   }
 
-  get status(): StatusPagamento {
+  get status(): EnumStatusPagamento {
     return this.dados.status;
   }
 
@@ -75,11 +94,11 @@ export class Pagamento {
   }
 
   estaPendente(): boolean {
-    return this.dados.status === 'PENDENTE';
+    return this.dados.status === EnumStatusPagamento.PENDENTE;
   }
 
   podeSerEstornado(): boolean {
-    return this.dados.status === 'PENDENTE' || this.dados.status === 'APROVADO';
+    return this.dados.status === EnumStatusPagamento.PENDENTE || this.dados.status === EnumStatusPagamento.APROVADO;
   }
 
   registrarResposta(resposta: RespostaGateway): void {
@@ -89,7 +108,7 @@ export class Pagamento {
   }
 
   registrarEstorno(resposta: RespostaEstorno): void {
-    this.dados.status = 'ESTORNADO';
+    this.dados.status = EnumStatusPagamento.ESTORNADO;
     this.dados.payloadResposta = resposta.payload;
   }
 }

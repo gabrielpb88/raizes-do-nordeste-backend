@@ -3,8 +3,8 @@ import { calcularDeslocamento, Paginacao } from '../../shared/app/paginacao';
 import { Prisma } from '../../shared/infra/prisma/gerado/client';
 import { PrismaService } from '../../shared/infra/prisma/prisma.service';
 import { MudancaDeStatus, MudancaDeStatusRegistrada } from '../domain/mudanca-de-status';
-import { Pedido } from '../domain/pedido';
-import { FiltroPedidos, OrdemPedidos, PaginaPedidos, PedidoRepository } from '../domain/pedido.repository';
+import { Pedido, STATUS_EM_ANDAMENTO } from '../domain/pedido';
+import { EnumOrdemPedidos, FiltroPedidos, PaginaPedidos, PedidoRepository } from '../domain/pedido.repository';
 import { INCLUSAO_PEDIDO, toDomain, toPersistence } from './pedido.mapper';
 
 @Injectable()
@@ -25,7 +25,7 @@ export class PrismaPedidoRepository extends PedidoRepository {
     return this.buscarPorId(id);
   }
 
-  async listar(filtro: FiltroPedidos, paginacao: Paginacao, ordem: OrdemPedidos): Promise<PaginaPedidos> {
+  async listar(filtro: FiltroPedidos, paginacao: Paginacao, ordem: EnumOrdemPedidos): Promise<PaginaPedidos> {
     const where: Prisma.PedidoWhereInput = {
       unidadeId: filtro.unidadeId,
       clienteId: filtro.clienteId,
@@ -37,7 +37,7 @@ export class PrismaPedidoRepository extends PedidoRepository {
       this.prisma.client.pedido.findMany({
         where,
         include: INCLUSAO_PEDIDO,
-        orderBy: { id: ordem === 'MAIS_RECENTES' ? 'desc' : 'asc' },
+        orderBy: { id: ordem === EnumOrdemPedidos.MAIS_RECENTES ? 'desc' : 'asc' },
         skip: calcularDeslocamento(paginacao),
         take: paginacao.limite,
       }),
@@ -76,5 +76,13 @@ export class PrismaPedidoRepository extends PedidoRepository {
 
   async registrarMudancaDeStatus(mudanca: MudancaDeStatus): Promise<void> {
     await this.prisma.client.pedidoStatusHistorico.create({ data: mudanca });
+  }
+
+  async possuiPedidoEmAndamento(clienteId: number): Promise<boolean> {
+    const pedidos = await this.prisma.client.pedido.count({
+      where: { clienteId, status: { in: [...STATUS_EM_ANDAMENTO] } },
+    });
+
+    return pedidos > 0;
   }
 }

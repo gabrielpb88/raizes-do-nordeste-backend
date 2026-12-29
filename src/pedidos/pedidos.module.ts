@@ -1,5 +1,6 @@
 import { forwardRef, Module } from '@nestjs/common';
 import { EstoqueModule } from '../estoque/estoque.module';
+import { FidelidadeModule } from '../fidelidade/fidelidade.module';
 import { PagamentosModule } from '../pagamentos/pagamentos.module';
 import { UnidadesModule } from '../unidades/unidades.module';
 import { AlterarStatusPedidoUseCase } from './app/alterar-status-pedido.use-case';
@@ -15,7 +16,7 @@ import { PrismaProdutoParaVendaRepository } from './infra/prisma-produto-para-ve
 import { PedidosController } from './interfaces/pedidos.controller';
 
 @Module({
-  imports: [UnidadesModule, EstoqueModule, forwardRef(() => PagamentosModule)],
+  imports: [UnidadesModule, EstoqueModule, FidelidadeModule, forwardRef(() => PagamentosModule)],
   controllers: [PedidosController],
   providers: [
     CriarPedidoUseCase,

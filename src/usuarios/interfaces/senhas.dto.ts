@@ -18,3 +18,10 @@ export class TrocarPropriaSenhaDto extends RedefinirSenhaDto {
   @IsNotEmpty({ message: 'senhaAtual é obrigatória' })
   senhaAtual!: string;
 }
+
+export class ExcluirDadosPessoaisDto {
+  @ApiProperty({ example: 'Cuscuz@2026', description: 'Senha atual, para confirmar a exclusão' })
+  @IsString({ message: 'senha deve ser um texto' })
+  @IsNotEmpty({ message: 'senha é obrigatória' })
+  senha!: string;
+}

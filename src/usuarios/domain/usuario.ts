@@ -1,4 +1,4 @@
-import { ehPerfilFuncionario, Perfil, PerfilFuncionario } from '../../shared/domain/perfil';
+import { EnumPerfil, PerfilFuncionario, ehPerfilFuncionario } from '../../shared/domain/perfil';
 import { UsuarioAutenticado } from '../../shared/domain/usuario-autenticado';
 
 export interface DadosNovoCliente {
@@ -21,13 +21,16 @@ export interface PropriedadesUsuario {
   email: string | null;
   matricula: string | null;
   senhaHash: string;
-  perfil: Perfil;
+  perfil: EnumPerfil;
   unidadeId: number | null;
   ativo: boolean;
   criadoEm: Date;
+  anonimizadoEm: Date | null;
 }
 
 type EstadoUsuario = Omit<PropriedadesUsuario, 'id' | 'criadoEm'>;
+
+export const NOME_CLIENTE_ANONIMIZADO = 'Cliente anonimizado';
 
 export function normalizarEmail(email: string): string {
   return email.trim().toLowerCase();
@@ -46,9 +49,10 @@ export class Usuario {
       email: normalizarEmail(dados.email),
       matricula: null,
       senhaHash: dados.senhaHash,
-      perfil: 'CLIENTE',
+      perfil: EnumPerfil.CLIENTE,
       unidadeId: null,
       ativo: true,
+      anonimizadoEm: null,
     });
   }
 
@@ -61,6 +65,7 @@ export class Usuario {
       perfil: dados.perfil,
       unidadeId: dados.unidadeId,
       ativo: true,
+      anonimizadoEm: null,
     });
   }
 
@@ -84,7 +89,7 @@ export class Usuario {
     return this.estado.senhaHash;
   }
 
-  get perfil(): Perfil {
+  get perfil(): EnumPerfil {
     return this.estado.perfil;
   }
 
@@ -94,6 +99,10 @@ export class Usuario {
 
   get ativo(): boolean {
     return this.estado.ativo;
+  }
+
+  get anonimizadoEm(): Date | null {
+    return this.estado.anonimizadoEm;
   }
 
   ehFuncionario(): boolean {
@@ -106,6 +115,14 @@ export class Usuario {
 
   trocarSenhaHash(senhaHash: string): void {
     this.estado.senhaHash = senhaHash;
+  }
+
+  anonimizar(senhaHashDescartavel: string): void {
+    this.estado.nome = NOME_CLIENTE_ANONIMIZADO;
+    this.estado.email = null;
+    this.estado.senhaHash = senhaHashDescartavel;
+    this.estado.ativo = false;
+    this.estado.anonimizadoEm = new Date();
   }
 
   paraAutenticado(): UsuarioAutenticado {

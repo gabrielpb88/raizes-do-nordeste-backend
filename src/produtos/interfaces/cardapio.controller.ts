@@ -8,6 +8,7 @@ import {
   ApiTags,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
+import { EnumPerfil } from '../../shared/domain/perfil';
 import type { UsuarioAutenticado } from '../../shared/domain/usuario-autenticado';
 import { AlterarAtivoDto } from '../../shared/interfaces/alterar-ativo.dto';
 import { Autenticado } from '../../shared/interfaces/auth/autenticado.decorator';
@@ -63,7 +64,7 @@ export class CardapioController {
   }
 
   @Patch('produtos/:produtoId/ativo')
-  @Autenticado('ADMIN', 'GERENTE')
+  @Autenticado(EnumPerfil.ADMIN, EnumPerfil.GERENTE)
   @ApiOperation({
     summary: 'Ativa ou desativa um produto no cardápio da unidade',
     description:

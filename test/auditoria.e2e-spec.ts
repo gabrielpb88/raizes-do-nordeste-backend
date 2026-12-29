@@ -119,10 +119,18 @@ describe('Auditoria (e2e)', () => {
     const doCliente = await consultarAuditoria('', cliente.token).expect(403);
     expect(doCliente.body).toMatchObject({ error: 'FORBIDDEN' });
 
-    const invalido = await consultarAuditoria('acao=APAGADO&entidade=usuario').expect(422);
+    const invalido = await consultarAuditoria('acao=APAGADO&entidade=cupom').expect(422);
     expect((invalido.body as RespostaErroDto).details).toEqual([
-      { field: 'acao', issue: 'acao deve ser PEDIDO_CRIADO, ESTOQUE_MOVIMENTADO ou STATUS_PEDIDO_ALTERADO' },
-      { field: 'entidade', issue: 'entidade deve ser pedido ou movimentacao_estoque' },
+      {
+        field: 'acao',
+        issue:
+          'acao deve ser PEDIDO_CRIADO, ESTOQUE_MOVIMENTADO, STATUS_PEDIDO_ALTERADO, PEDIDO_CANCELADO, PONTOS_RESGATADOS, CONTA_FIDELIDADE_CONSULTADA, CONSENTIMENTO_REVOGADO ou CLIENTE_ANONIMIZADO',
+      },
+      {
+        field: 'entidade',
+        issue:
+          'entidade deve ser pedido, movimentacao_estoque, movimento_pontos, conta_fidelidade, consentimento ou usuario',
+      },
     ]);
   });
 });

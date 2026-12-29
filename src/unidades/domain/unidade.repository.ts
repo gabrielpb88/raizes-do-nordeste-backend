@@ -1,8 +1,8 @@
 import { Paginacao } from '../../shared/app/paginacao';
-import { SituacaoUnidade, Unidade } from './unidade';
+import { EnumSituacaoUnidade, Unidade } from './unidade';
 
 export interface FiltroUnidades {
-  situacao?: SituacaoUnidade;
+  situacao?: EnumSituacaoUnidade;
   cidade?: string;
 }
 

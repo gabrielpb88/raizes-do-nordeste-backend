@@ -1,14 +1,14 @@
-import { StatusPedido } from './pedido';
+import { EnumStatusPedido } from './pedido';
 
 export interface MudancaDeStatus {
   pedidoId: number;
-  statusAnterior: StatusPedido | null;
-  statusNovo: StatusPedido;
+  statusAnterior: EnumStatusPedido | null;
+  statusNovo: EnumStatusPedido;
   usuarioId: number | null;
 }
 
 export interface MudancaDeStatusRegistrada {
-  statusAnterior: StatusPedido | null;
-  statusNovo: StatusPedido;
+  statusAnterior: EnumStatusPedido | null;
+  statusNovo: EnumStatusPedido;
   criadoEm: Date;
 }

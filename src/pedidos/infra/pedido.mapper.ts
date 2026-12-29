@@ -25,6 +25,7 @@ export function toDomain(registro: RegistroPedido): Pedido {
     subtotalEmCentavos: decimalParaCentavos(registro.subtotal),
     descontoEmCentavos: decimalParaCentavos(registro.desconto),
     totalEmCentavos: decimalParaCentavos(registro.total),
+    pontosResgatados: registro.pontosResgatados,
     motivoCancelamento: registro.motivoCancelamento,
     canceladoEm: registro.canceladoEm,
     criadoEm: registro.criadoEm,
@@ -50,6 +51,7 @@ export function toPersistence(pedido: Pedido) {
     subtotal: centavosParaDecimal(pedido.subtotalEmCentavos),
     desconto: centavosParaDecimal(pedido.descontoEmCentavos),
     total: centavosParaDecimal(pedido.totalEmCentavos),
+    pontosResgatados: pedido.pontosResgatados,
     itens: {
       create: pedido.itens.map((item) => ({
         produtoId: item.produtoId,

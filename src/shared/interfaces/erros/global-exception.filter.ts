@@ -1,6 +1,6 @@
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus, Logger } from '@nestjs/common';
 import { Request, Response } from 'express';
-import { ErroDominio, TipoErroDominio } from '../../domain/erro-dominio';
+import { EnumTipoErroDominio, ErroDominio } from '../../domain/erro-dominio';
 import { RequestContext } from '../../infra/contexto/request-context';
 import { REQUEST_ID_HEADER, resolveRequestId } from '../request-id.middleware';
 import { DetalheErroDto, RespostaErroDto } from './resposta-erro.dto';
@@ -32,12 +32,12 @@ const MENSAGEM_POR_STATUS: Record<number, string> = {
   500: 'Internal server error.',
 };
 
-const STATUS_POR_TIPO_DOMINIO: Record<TipoErroDominio, number> = {
-  NAO_ENCONTRADO: HttpStatus.NOT_FOUND,
-  CONFLITO: HttpStatus.CONFLICT,
-  INVALIDO: HttpStatus.UNPROCESSABLE_ENTITY,
-  NAO_AUTENTICADO: HttpStatus.UNAUTHORIZED,
-  PROIBIDO: HttpStatus.FORBIDDEN,
+const STATUS_POR_TIPO_DOMINIO: Record<EnumTipoErroDominio, number> = {
+  [EnumTipoErroDominio.NAO_ENCONTRADO]: HttpStatus.NOT_FOUND,
+  [EnumTipoErroDominio.CONFLITO]: HttpStatus.CONFLICT,
+  [EnumTipoErroDominio.INVALIDO]: HttpStatus.UNPROCESSABLE_ENTITY,
+  [EnumTipoErroDominio.NAO_AUTENTICADO]: HttpStatus.UNAUTHORIZED,
+  [EnumTipoErroDominio.PROIBIDO]: HttpStatus.FORBIDDEN,
 };
 
 interface ErroConvertido {

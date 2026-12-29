@@ -1,11 +1,11 @@
 import { applyDecorators, SetMetadata } from '@nestjs/common';
 import { ApiBearerAuth, ApiForbiddenResponse, ApiUnauthorizedResponse } from '@nestjs/swagger';
-import { Perfil } from '../../domain/perfil';
+import { EnumPerfil } from '../../domain/perfil';
 import { RespostaErroDto } from '../erros/resposta-erro.dto';
 
 export const PERFIS_PERMITIDOS = 'perfisPermitidos';
 
-export function Autenticado(...perfis: Perfil[]) {
+export function Autenticado(...perfis: EnumPerfil[]) {
   const decoradores = [
     SetMetadata(PERFIS_PERMITIDOS, perfis),
     ApiBearerAuth(),

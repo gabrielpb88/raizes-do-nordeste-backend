@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { EstoqueRepository } from '../../estoque/domain/estoque.repository';
-import { MovimentacaoEstoque } from '../../estoque/domain/movimentacao-estoque';
+import { EnumTipoMovimentacao, MovimentacaoEstoque } from '../../estoque/domain/movimentacao-estoque';
+import { ProgramaDeFidelidade } from '../../fidelidade/app/programa-de-fidelidade';
 import { Auditoria } from '../../shared/app/auditoria';
 import { UnitOfWork } from '../../shared/app/unit-of-work';
 import { UsuarioAutenticado } from '../../shared/domain/usuario-autenticado';
@@ -9,6 +10,7 @@ import { Pedido } from '../domain/pedido';
 import { PedidoNaoEncontrado } from '../domain/pedido-nao-encontrado.error';
 import { PedidoRepository } from '../domain/pedido.repository';
 import { garantirPermissaoParaCancelarPedido } from '../domain/permissoes-pedido';
+import { EnumAcaoAuditoria, EnumEntidadeAuditada } from '../../shared/domain/registro-auditoria';
 
 @Injectable()
 export class CancelarPedidoUseCase {
@@ -18,6 +20,7 @@ export class CancelarPedidoUseCase {
     private readonly estornos: EstornoDePagamento,
     private readonly unitOfWork: UnitOfWork,
     private readonly auditoria: Auditoria,
+    private readonly fidelidade: ProgramaDeFidelidade,
   ) {}
 
   executar(ator: UsuarioAutenticado | null, pedidoId: number, motivo: string | null): Promise<Pedido> {
@@ -45,7 +48,7 @@ export class CancelarPedidoUseCase {
           MovimentacaoEstoque.criar({
             unidadeId: salvo.unidadeId,
             produtoId: item.produtoId,
-            tipo: 'ESTORNO',
+            tipo: EnumTipoMovimentacao.ESTORNO,
             quantidade: item.quantidade,
             usuarioId,
             pedidoId,
@@ -53,17 +56,20 @@ export class CancelarPedidoUseCase {
         );
       }
 
+      const pontosEstornados =
+        salvo.clienteId === null ? 0 : await this.fidelidade.estornarDoPedido(salvo.clienteId, pedidoId);
       const pagamentoEstornadoId = await this.estornos.estornarPagamentoDoPedido(pedidoId);
 
       await this.auditoria.registrar({
         usuarioId,
-        acao: 'PEDIDO_CANCELADO',
-        entidade: 'pedido',
+        acao: EnumAcaoAuditoria.PEDIDO_CANCELADO,
+        entidade: EnumEntidadeAuditada.PEDIDO,
         entidadeId: pedidoId,
         dados: {
           statusAnterior,
           itens: itensEmOrdem.map((item) => ({ produtoId: item.produtoId, quantidade: item.quantidade })),
           pagamentoEstornadoId,
+          pontosEstornados,
         },
       });
 

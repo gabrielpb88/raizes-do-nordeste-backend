@@ -1,33 +1,38 @@
-import { Uf } from '../../shared/domain/uf';
+import { EnumUf } from '../../shared/domain/uf';
 
-export const SITUACOES_UNIDADE = ['ABERTA', 'FECHADA'] as const;
+export const EnumSituacaoUnidade = {
+  ABERTA: 'ABERTA',
+  FECHADA: 'FECHADA',
+} as const;
 
-export type SituacaoUnidade = (typeof SITUACOES_UNIDADE)[number];
+export type EnumSituacaoUnidade = (typeof EnumSituacaoUnidade)[keyof typeof EnumSituacaoUnidade];
+
+export const SITUACOES_UNIDADE: readonly EnumSituacaoUnidade[] = Object.values(EnumSituacaoUnidade);
 
 export interface DadosCadastraisUnidade {
   nome: string;
   endereco: string;
   cidade: string;
-  uf: Uf;
+  uf: EnumUf;
   horarioFuncionamento: string;
 }
 
 export interface PropriedadesUnidade extends DadosCadastraisUnidade {
   id: number;
-  situacao: SituacaoUnidade;
+  situacao: EnumSituacaoUnidade;
   criadoEm: Date;
 }
 
 export class Unidade {
   private constructor(
     private dados: DadosCadastraisUnidade,
-    private _situacao: SituacaoUnidade,
+    private _situacao: EnumSituacaoUnidade,
     readonly id?: number,
     readonly criadoEm?: Date,
   ) {}
 
   static criar(dados: DadosCadastraisUnidade): Unidade {
-    return new Unidade({ ...dados }, 'FECHADA');
+    return new Unidade({ ...dados }, EnumSituacaoUnidade.FECHADA);
   }
 
   static restaurar({ id, situacao, criadoEm, ...dados }: PropriedadesUnidade): Unidade {
@@ -46,7 +51,7 @@ export class Unidade {
     return this.dados.cidade;
   }
 
-  get uf(): Uf {
+  get uf(): EnumUf {
     return this.dados.uf;
   }
 
@@ -54,7 +59,7 @@ export class Unidade {
     return this.dados.horarioFuncionamento;
   }
 
-  get situacao(): SituacaoUnidade {
+  get situacao(): EnumSituacaoUnidade {
     return this._situacao;
   }
 
@@ -62,11 +67,11 @@ export class Unidade {
     this.dados = { ...dados };
   }
 
-  alterarSituacao(situacao: SituacaoUnidade): void {
+  alterarSituacao(situacao: EnumSituacaoUnidade): void {
     this._situacao = situacao;
   }
 
   podeReceberPedidos(): boolean {
-    return this._situacao === 'ABERTA';
+    return this._situacao === EnumSituacaoUnidade.ABERTA;
   }
 }

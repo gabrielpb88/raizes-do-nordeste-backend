@@ -56,6 +56,7 @@ class UsuarioRepositoryEmMemoria extends UsuarioRepository {
       unidadeId: usuario.unidadeId,
       ativo: usuario.ativo,
       criadoEm: usuario.criadoEm ?? new Date(),
+      anonimizadoEm: usuario.anonimizadoEm,
     });
     this.registros.set(salvo.id!, salvo);
 

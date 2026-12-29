@@ -1,3 +1,4 @@
+import { ProgramaDeFidelidade } from '../../fidelidade/app/programa-de-fidelidade';
 import { MudancaDeStatus } from '../../pedidos/domain/mudanca-de-status';
 import { Pedido, PropriedadesPedido } from '../../pedidos/domain/pedido';
 import { PedidoNaoAguardaPagamento } from '../../pedidos/domain/pedido-nao-aguarda-pagamento.error';
@@ -26,6 +27,7 @@ const dadosDoPedido: PropriedadesPedido = {
   subtotalEmCentavos: 2980,
   descontoEmCentavos: 0,
   totalEmCentavos: 2980,
+  pontosResgatados: 0,
   motivoCancelamento: null,
   canceladoEm: null,
   criadoEm: new Date(),
@@ -60,6 +62,10 @@ class PedidoRepositoryEmMemoria extends PedidoRepository {
     this.mudancas.push(mudanca);
 
     return Promise.resolve();
+  }
+
+  possuiPedidoEmAndamento(): Promise<boolean> {
+    return Promise.resolve(false);
   }
 }
 
@@ -161,7 +167,15 @@ describe('SolicitarPagamentoUseCase', () => {
     pagamentos = new PagamentoRepositoryEmMemoria();
     gateway = new GatewayFalso();
     auditoria = new AuditoriaEmMemoria();
-    useCase = new SolicitarPagamentoUseCase(pagamentos, pedidos, gateway, new UnitOfWorkImediata(), auditoria, 20);
+    useCase = new SolicitarPagamentoUseCase(
+      pagamentos,
+      pedidos,
+      gateway,
+      new UnitOfWorkImediata(),
+      auditoria,
+      { creditar: () => Promise.resolve(0) } as unknown as ProgramaDeFidelidade,
+      20,
+    );
   });
 
   it('aprovação muda o pedido para PAGAMENTO_APROVADO, é auditada em nome de quem pagou e impede novo pagamento', async () => {

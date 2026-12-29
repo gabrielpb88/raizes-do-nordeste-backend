@@ -1,3 +1,4 @@
+import { FidelidadeModule } from '../fidelidade/fidelidade.module';
 import { forwardRef, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PagamentoMockModule } from '../pagamento-mock/pagamento-mock.module';
@@ -11,7 +12,7 @@ import { PrismaPagamentoRepository } from './infra/prisma-pagamento.repository';
 import { PagamentosController } from './interfaces/pagamentos.controller';
 
 @Module({
-  imports: [forwardRef(() => PedidosModule), PagamentoMockModule],
+  imports: [forwardRef(() => PedidosModule), PagamentoMockModule, FidelidadeModule],
   controllers: [PagamentosController],
   providers: [
     SolicitarPagamentoUseCase,

@@ -1,12 +1,12 @@
 import { AcessoNegado } from './acesso-negado.error';
 import { garantirAcessoAUnidade, podeAcessarUnidade } from './escopo-unidade';
-import { Perfil } from './perfil';
+import { EnumPerfil } from './perfil';
 import { UsuarioAutenticado } from './usuario-autenticado';
 
-const usuario = (perfil: Perfil, unidadeId: number | null): UsuarioAutenticado => ({ id: 1, perfil, unidadeId });
+const usuario = (perfil: EnumPerfil, unidadeId: number | null): UsuarioAutenticado => ({ id: 1, perfil, unidadeId });
 
 const casosDeAcesso: {
-  perfil: Perfil;
+  perfil: EnumPerfil;
   unidadeDoUsuario: number | null;
   unidadeAlvo: number;
   esperado: boolean;

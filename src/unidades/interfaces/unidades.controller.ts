@@ -9,6 +9,7 @@ import {
   ApiTags,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
+import { EnumPerfil } from '../../shared/domain/perfil';
 import type { UsuarioAutenticado } from '../../shared/domain/usuario-autenticado';
 import { Autenticado } from '../../shared/interfaces/auth/autenticado.decorator';
 import { Publica } from '../../shared/interfaces/auth/publica.decorator';
@@ -76,7 +77,7 @@ export class UnidadesController {
   }
 
   @Post()
-  @Autenticado('ADMIN')
+  @Autenticado(EnumPerfil.ADMIN)
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
     summary: 'Cadastra uma unidade',
@@ -92,7 +93,7 @@ export class UnidadesController {
   }
 
   @Put(':id')
-  @Autenticado('ADMIN')
+  @Autenticado(EnumPerfil.ADMIN)
   @ApiOperation({
     summary: 'Substitui os dados cadastrais de uma unidade',
     description: 'Somente ADMIN. Todos os campos são obrigatórios. A situação não é alterada por esta rota.',
@@ -112,7 +113,7 @@ export class UnidadesController {
   }
 
   @Patch(':id/situacao')
-  @Autenticado('ADMIN', 'GERENTE')
+  @Autenticado(EnumPerfil.ADMIN, EnumPerfil.GERENTE)
   @ApiOperation({
     summary: 'Abre ou fecha uma unidade',
     description:

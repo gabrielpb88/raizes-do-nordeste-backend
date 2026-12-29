@@ -2,14 +2,14 @@ import { Injectable } from '@nestjs/common';
 import { montarResultadoPaginado, Paginacao, ResultadoPaginado } from '../../shared/app/paginacao';
 import { UsuarioAutenticado } from '../../shared/domain/usuario-autenticado';
 import { BuscarUnidadeUseCase } from '../../unidades/app/buscar-unidade.use-case';
-import { CanalPedido, Pedido, StatusPedido } from '../domain/pedido';
-import { PedidoRepository } from '../domain/pedido.repository';
+import { EnumCanalPedido, EnumStatusPedido, Pedido } from '../domain/pedido';
+import { EnumOrdemPedidos, PedidoRepository } from '../domain/pedido.repository';
 import { escopoDaConsultaDePedidos } from '../domain/permissoes-pedido';
 
 export interface ConsultaPedidos {
   unidadeId?: number;
-  canalPedido?: CanalPedido;
-  status?: StatusPedido;
+  canalPedido?: EnumCanalPedido;
+  status?: EnumStatusPedido;
 }
 
 @Injectable()
@@ -37,7 +37,7 @@ export class ListarPedidosUseCase {
         status: consulta.status ? [consulta.status] : undefined,
       },
       paginacao,
-      'MAIS_RECENTES',
+      EnumOrdemPedidos.MAIS_RECENTES,
     );
 
     return montarResultadoPaginado(itens, total, paginacao);

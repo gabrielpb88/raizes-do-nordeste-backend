@@ -16,6 +16,7 @@ const cliente = Usuario.restaurar({
   unidadeId: null,
   ativo: true,
   criadoEm: new Date(),
+  anonimizadoEm: null,
 });
 
 const gerente = Usuario.restaurar({
@@ -28,6 +29,7 @@ const gerente = Usuario.restaurar({
   unidadeId: 7,
   ativo: true,
   criadoEm: new Date(),
+  anonimizadoEm: null,
 });
 
 const atendenteInativo = Usuario.restaurar({
@@ -40,6 +42,7 @@ const atendenteInativo = Usuario.restaurar({
   unidadeId: 7,
   ativo: false,
   criadoEm: new Date(),
+  anonimizadoEm: null,
 });
 
 const usuarios = [cliente, gerente, atendenteInativo];

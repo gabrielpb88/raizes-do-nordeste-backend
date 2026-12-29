@@ -1,15 +1,20 @@
 import { Paginacao } from '../../shared/app/paginacao';
 import { MudancaDeStatus, MudancaDeStatusRegistrada } from './mudanca-de-status';
-import { CanalPedido, Pedido, StatusPedido } from './pedido';
+import { EnumCanalPedido, EnumStatusPedido, Pedido } from './pedido';
 
 export interface FiltroPedidos {
   unidadeId?: number;
   clienteId?: number;
-  canalPedido?: CanalPedido;
-  status?: readonly StatusPedido[];
+  canalPedido?: EnumCanalPedido;
+  status?: readonly EnumStatusPedido[];
 }
 
-export type OrdemPedidos = 'MAIS_RECENTES' | 'MAIS_ANTIGOS';
+export const EnumOrdemPedidos = {
+  MAIS_RECENTES: 'MAIS_RECENTES',
+  MAIS_ANTIGOS: 'MAIS_ANTIGOS',
+} as const;
+
+export type EnumOrdemPedidos = (typeof EnumOrdemPedidos)[keyof typeof EnumOrdemPedidos];
 
 export interface PaginaPedidos {
   itens: Pedido[];
@@ -21,11 +26,13 @@ export abstract class PedidoRepository {
 
   abstract buscarPorIdComBloqueio(id: number): Promise<Pedido | null>;
 
-  abstract listar(filtro: FiltroPedidos, paginacao: Paginacao, ordem: OrdemPedidos): Promise<PaginaPedidos>;
+  abstract listar(filtro: FiltroPedidos, paginacao: Paginacao, ordem: EnumOrdemPedidos): Promise<PaginaPedidos>;
 
   abstract listarHistoricoDeStatus(pedidoId: number): Promise<MudancaDeStatusRegistrada[]>;
 
   abstract salvar(pedido: Pedido): Promise<Pedido>;
 
   abstract registrarMudancaDeStatus(mudanca: MudancaDeStatus): Promise<void>;
+
+  abstract possuiPedidoEmAndamento(clienteId: number): Promise<boolean>;
 }

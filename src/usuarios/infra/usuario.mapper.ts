@@ -12,6 +12,7 @@ export function toDomain(registro: RegistroUsuario): Usuario {
     unidadeId: registro.unidadeId,
     ativo: registro.ativo,
     criadoEm: registro.criadoEm,
+    anonimizadoEm: registro.anonimizadoEm,
   });
 }
 
@@ -24,5 +25,6 @@ export function toPersistence(usuario: Usuario) {
     perfil: usuario.perfil,
     unidadeId: usuario.unidadeId,
     ativo: usuario.ativo,
+    anonimizadoEm: usuario.anonimizadoEm,
   };
 }

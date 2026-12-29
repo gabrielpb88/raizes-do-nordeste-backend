@@ -10,6 +10,7 @@ import {
   ApiTags,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
+import { EnumPerfil } from '../../shared/domain/perfil';
 import { AlterarAtivoDto } from '../../shared/interfaces/alterar-ativo.dto';
 import { Autenticado } from '../../shared/interfaces/auth/autenticado.decorator';
 import { Publica } from '../../shared/interfaces/auth/publica.decorator';
@@ -84,7 +85,7 @@ export class CategoriasController {
   }
 
   @Post()
-  @Autenticado('ADMIN')
+  @Autenticado(EnumPerfil.ADMIN)
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
     summary: 'Cadastra uma categoria',
@@ -98,7 +99,7 @@ export class CategoriasController {
   }
 
   @Put(':id')
-  @Autenticado('ADMIN')
+  @Autenticado(EnumPerfil.ADMIN)
   @ApiOperation({
     summary: 'Substitui o nome de uma categoria',
     description: 'Somente ADMIN. A situação ativa não é alterada por esta rota.',
@@ -113,7 +114,7 @@ export class CategoriasController {
   }
 
   @Patch(':id/ativo')
-  @Autenticado('ADMIN')
+  @Autenticado(EnumPerfil.ADMIN)
   @ApiOperation({
     summary: 'Ativa ou inativa uma categoria',
     description:

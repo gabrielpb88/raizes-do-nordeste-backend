@@ -1,7 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import type { MovimentacaoRegistrada } from '../app/registrar-movimentacao-estoque.use-case';
-import type { TipoMovimentacao } from '../domain/movimentacao-estoque';
-import { MovimentacaoEstoque, TIPOS_MOVIMENTACAO } from '../domain/movimentacao-estoque';
+import { EnumTipoMovimentacao, MovimentacaoEstoque, TIPOS_MOVIMENTACAO } from '../domain/movimentacao-estoque';
 
 export class MovimentacaoEstoqueDto {
   @ApiProperty({ example: 1 })
@@ -13,8 +12,8 @@ export class MovimentacaoEstoqueDto {
   @ApiProperty({ example: 1 })
   produtoId!: number;
 
-  @ApiProperty({ enum: TIPOS_MOVIMENTACAO, example: 'ENTRADA' })
-  tipo!: TipoMovimentacao;
+  @ApiProperty({ enum: TIPOS_MOVIMENTACAO, example: EnumTipoMovimentacao.ENTRADA })
+  tipo!: EnumTipoMovimentacao;
 
   @ApiProperty({ example: 20 })
   quantidade!: number;

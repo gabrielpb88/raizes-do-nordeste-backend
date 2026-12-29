@@ -9,6 +9,7 @@ import {
   ApiTags,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
+import { EnumPerfil } from '../../shared/domain/perfil';
 import type { UsuarioAutenticado } from '../../shared/domain/usuario-autenticado';
 import { Autenticado } from '../../shared/interfaces/auth/autenticado.decorator';
 import { UsuarioLogado } from '../../shared/interfaces/auth/usuario-logado.decorator';
@@ -45,7 +46,7 @@ export class EstoqueController {
   ) {}
 
   @Get()
-  @Autenticado('ADMIN', 'GERENTE', 'ATENDENTE', 'COZINHA')
+  @Autenticado(EnumPerfil.ADMIN, EnumPerfil.GERENTE, EnumPerfil.ATENDENTE, EnumPerfil.COZINHA)
   @ApiOperation({
     summary: 'Consulta o saldo dos produtos de uma unidade',
     description:
@@ -71,7 +72,7 @@ export class EstoqueController {
   }
 
   @Post('movimentacoes')
-  @Autenticado('ADMIN', 'GERENTE', 'ATENDENTE')
+  @Autenticado(EnumPerfil.ADMIN, EnumPerfil.GERENTE, EnumPerfil.ATENDENTE)
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
     summary: 'Registra uma entrada ou saída de estoque',
@@ -101,7 +102,7 @@ export class EstoqueController {
   }
 
   @Get('movimentacoes')
-  @Autenticado('ADMIN', 'GERENTE', 'ATENDENTE', 'COZINHA')
+  @Autenticado(EnumPerfil.ADMIN, EnumPerfil.GERENTE, EnumPerfil.ATENDENTE, EnumPerfil.COZINHA)
   @ApiOperation({
     summary: 'Lista o histórico de movimentações de uma unidade',
     description:

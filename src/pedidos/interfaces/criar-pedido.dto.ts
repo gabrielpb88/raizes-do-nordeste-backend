@@ -1,11 +1,22 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { ArrayNotEmpty, IsArray, IsDefined, IsIn, IsInt, IsNotEmpty, Max, Min, ValidateNested } from 'class-validator';
+import {
+  ArrayNotEmpty,
+  IsArray,
+  IsDefined,
+  IsIn,
+  IsInt,
+  IsNotEmpty,
+  IsOptional,
+  Max,
+  Min,
+  ValidateNested,
+} from 'class-validator';
+import { CpfValido } from '../../fidelidade/interfaces/cpf.decorator';
 import { IdObrigatorio } from '../../shared/interfaces/validacao/id.decorator';
 import { LIMITE_MAXIMO_BANCO } from '../../shared/interfaces/validacao/parse-id.pipe';
 import type { DadosPedidoSolicitado } from '../app/criar-pedido.use-case';
-import type { CanalPedido } from '../domain/pedido';
-import { CANAIS_PEDIDO } from '../domain/pedido';
+import { CANAIS_PEDIDO, EnumCanalPedido } from '../domain/pedido';
 
 export class ItemSolicitadoDto {
   @ApiProperty({ example: 1 })
@@ -27,7 +38,7 @@ export class CriarPedidoDto {
 
   @ApiProperty({
     enum: CANAIS_PEDIDO,
-    example: 'APP',
+    example: EnumCanalPedido.APP,
     description:
       'Canal de venda (RN01). CLIENTE logado: APP, WEB, PICKUP ou TOTEM. Equipe da unidade e ADMIN: BALCAO. Sem login: só TOTEM.',
   })
@@ -35,7 +46,7 @@ export class CriarPedidoDto {
     message: `canalPedido deve ser ${CANAIS_PEDIDO.slice(0, -1).join(', ')} ou ${CANAIS_PEDIDO.at(-1)}`,
   })
   @IsNotEmpty({ message: 'canalPedido é obrigatório' })
-  canalPedido!: CanalPedido;
+  canalPedido!: EnumCanalPedido;
 
   @ApiProperty({
     type: [ItemSolicitadoDto],
@@ -52,10 +63,33 @@ export class CriarPedidoDto {
   @IsDefined({ message: 'itens é obrigatório' })
   itens!: ItemSolicitadoDto[];
 
+  @ApiPropertyOptional({
+    example: '529.982.247-25',
+    description:
+      'Só no BALCAO: CPF do cliente com conta de fidelidade, para o pedido acumular pontos ou usar pontos no resgate (RN15).',
+  })
+  @IsOptional()
+  @CpfValido('cpfCliente')
+  cpfCliente?: string;
+
+  @ApiPropertyOptional({
+    example: 20,
+    minimum: 1,
+    description:
+      'Pontos a resgatar, R$ 0,10 cada (RN10), sem passar do saldo nem do total. CLIENTE logado usa a própria conta; no BALCAO, a conta do cpfCliente. Se cobrir o total, o pedido nasce em PAGAMENTO_APROVADO.',
+  })
+  @IsOptional()
+  @Max(LIMITE_MAXIMO_BANCO, { message: `pontosResgatados deve ser no máximo ${LIMITE_MAXIMO_BANCO}` })
+  @Min(1, { message: 'pontosResgatados deve ser maior que zero' })
+  @IsInt({ message: 'pontosResgatados deve ser um número inteiro' })
+  pontosResgatados?: number;
+
   paraDadosPedido(): DadosPedidoSolicitado {
     return {
       unidadeId: this.unidadeId,
       canalPedido: this.canalPedido,
+      cpfCliente: this.cpfCliente ?? null,
+      pontosResgatados: this.pontosResgatados ?? 0,
       itens: this.itens.map((item) => ({
         produtoId: item.produtoId,
         quantidade: item.quantidade,

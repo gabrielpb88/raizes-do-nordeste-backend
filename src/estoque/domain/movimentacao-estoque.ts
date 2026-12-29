@@ -1,17 +1,23 @@
 import { QuantidadeInvalida } from './quantidade-invalida.error';
 
-export const TIPOS_MOVIMENTACAO = ['ENTRADA', 'SAIDA', 'ESTORNO'] as const;
+export const EnumTipoMovimentacao = {
+  ENTRADA: 'ENTRADA',
+  SAIDA: 'SAIDA',
+  ESTORNO: 'ESTORNO',
+} as const;
 
-export type TipoMovimentacao = (typeof TIPOS_MOVIMENTACAO)[number];
+export type EnumTipoMovimentacao = (typeof EnumTipoMovimentacao)[keyof typeof EnumTipoMovimentacao];
 
-export const TIPOS_MOVIMENTACAO_MANUAL = ['ENTRADA', 'SAIDA'] as const;
+export const TIPOS_MOVIMENTACAO: readonly EnumTipoMovimentacao[] = Object.values(EnumTipoMovimentacao);
+
+export const TIPOS_MOVIMENTACAO_MANUAL = [EnumTipoMovimentacao.ENTRADA, EnumTipoMovimentacao.SAIDA] as const;
 
 export type TipoMovimentacaoManual = (typeof TIPOS_MOVIMENTACAO_MANUAL)[number];
 
 export interface DadosMovimentacao {
   unidadeId: number;
   produtoId: number;
-  tipo: TipoMovimentacao;
+  tipo: EnumTipoMovimentacao;
   quantidade: number;
   usuarioId: number | null;
   pedidoId: number | null;
@@ -49,7 +55,7 @@ export class MovimentacaoEstoque {
     return this.dados.produtoId;
   }
 
-  get tipo(): TipoMovimentacao {
+  get tipo(): EnumTipoMovimentacao {
     return this.dados.tipo;
   }
 
@@ -66,6 +72,6 @@ export class MovimentacaoEstoque {
   }
 
   aumentaOSaldo(): boolean {
-    return this.dados.tipo !== 'SAIDA';
+    return this.dados.tipo !== EnumTipoMovimentacao.SAIDA;
   }
 }
