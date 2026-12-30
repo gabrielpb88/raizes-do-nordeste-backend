@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "007fadce-5966-4c53-abce-bddf807292a1",
     "name": "Raízes do Nordeste API",
-    "description": "Requisições e testes da API da rede Raízes do Nordeste. Ajuste a variável baseUrl para a porta da API. Rode a coleção inteira, na ordem: as demais pastas usam os tokens obtidos na pasta auth e os ids guardados pelas anteriores. Os logins e o cardápio usam os dados do seed (npm run prisma:seed), como a categoria Juninos inativa e a Cocada esgotada na unidade Boa Viagem, e a senha de demonstração documentada no README. A pasta estoque movimenta só o produto criado pela própria coleção, sem alterar o estoque do seed. A pasta pedidos usa o mesmo produto: reativa o produto na unidade Boa Viagem e consome o saldo deixado pela pasta estoque. Ela também consulta os pedidos criados: listagem, detalhe com o histórico de status e a fila da cozinha. A pasta pagamentos paga os pedidos criados pela pasta pedidos. Depois da aprovação, confere o pedido na fila da cozinha e a aprovação no histórico de status. O gateway simulado alterna as respostas a cada cobrança (aprovada, recusada, sem resposta) e guarda a posição do ciclo enquanto a API está no ar; por isso, a pasta começa com o preparo do ciclo, que repõe o estoque, cria um pedido no TOTEM e o paga até o gateway não responder, para que a cobrança seguinte seja aprovada. Cada resposta ausente demora o tempo limite configurado na API. A pasta status-pedido leva o pedido do BALCAO, pago na pasta pagamentos, de PAGAMENTO_APROVADO até ENTREGUE, com a COZINHA e o ATENDENTE do seed, e confere as transições e os perfis recusados. A pasta cancelamento-pedido cancela um pedido do APP pelo cliente e um do TOTEM sem login, confere a devolução ao estoque (ESTORNO), cancela com estorno no gateway o pedido pago do TOTEM e o pedido com pagamento pendente, e confere as recusas: pedido entregue, já cancelado e perfis sem permissão. A pasta fidelidade faz a adesão do cliente cadastrado na pasta usuarios, com um CPF fictício gerado a cada execução, paga um pedido até a aprovação para creditar os pontos, resgata pontos no APP e no BALCAO (pelo CPF, com a consulta do saldo pelo ATENDENTE), confere a devolução dos pontos no cancelamento, revoga o consentimento (conta congelada) e reativa a conta com o mesmo CPF; consulta os dados pessoais do cliente; por fim, cancela os pedidos em andamento do cliente e exclui os dados dele (anonimização), conferindo que o login deixa de funcionar e que a auditoria registrou a revogação, a consulta dos dados e a exclusão. A pasta relatorios consulta, como ADMIN, as vendas do mês por unidade, por canal e por produto (com os filtros de unidade, canal e período) e confere que os totais somam os itens, além das recusas: GERENTE, data inválida, período invertido e unidade inexistente. A pasta auditoria confere, pelo GET /auditoria (ADMIN), os registros da criação e do pagamento do pedido do APP, das mudanças de status do pedido do BALCAO e de uma movimentação de estoque.",
+    "description": "Requisições e testes da API da rede Raízes do Nordeste. Ajuste a variável baseUrl para a porta da API. A pasta plano-de-testes reúne os cenários T01 a T26 do plano de testes (docs/plano-de-testes.md) e é independente: roda sozinha com o seed aplicado, preparando os próprios dados. As demais pastas dependem umas das outras: rode a coleção inteira, na ordem, porque elas usam os tokens obtidos na pasta auth e os ids guardados pelas anteriores. Os logins e o cardápio usam os dados do seed (npm run prisma:seed), como a categoria Juninos inativa e a Cocada esgotada na unidade Boa Viagem, e a senha de demonstração documentada no README. A pasta estoque movimenta só o produto criado pela própria coleção, sem alterar o estoque do seed. A pasta pedidos usa o mesmo produto: reativa o produto na unidade Boa Viagem e consome o saldo deixado pela pasta estoque. Ela também consulta os pedidos criados: listagem, detalhe com o histórico de status e a fila da cozinha. A pasta pagamentos paga os pedidos criados pela pasta pedidos. Depois da aprovação, confere o pedido na fila da cozinha e a aprovação no histórico de status. O gateway simulado alterna as respostas a cada cobrança (aprovada, recusada, sem resposta) e guarda a posição do ciclo enquanto a API está no ar; por isso, a pasta começa com o preparo do ciclo, que repõe o estoque, cria um pedido no TOTEM e o paga até o gateway não responder, para que a cobrança seguinte seja aprovada. Cada resposta ausente demora o tempo limite configurado na API. A pasta status-pedido leva o pedido do BALCAO, pago na pasta pagamentos, de PAGAMENTO_APROVADO até ENTREGUE, com a COZINHA e o ATENDENTE do seed, e confere as transições e os perfis recusados. A pasta cancelamento-pedido cancela um pedido do APP pelo cliente e um do TOTEM sem login, confere a devolução ao estoque (ESTORNO), cancela com estorno no gateway o pedido pago do TOTEM e o pedido com pagamento pendente, e confere as recusas: pedido entregue, já cancelado e perfis sem permissão. A pasta fidelidade faz a adesão do cliente cadastrado na pasta usuarios, com um CPF fictício gerado a cada execução, paga um pedido até a aprovação para creditar os pontos, resgata pontos no APP e no BALCAO (pelo CPF, com a consulta do saldo pelo ATENDENTE), confere a devolução dos pontos no cancelamento, revoga o consentimento (conta congelada) e reativa a conta com o mesmo CPF; consulta os dados pessoais do cliente; por fim, cancela os pedidos em andamento do cliente e exclui os dados dele (anonimização), conferindo que o login deixa de funcionar e que a auditoria registrou a revogação, a consulta dos dados e a exclusão. A pasta relatorios consulta, como ADMIN, as vendas do mês por unidade, por canal e por produto (com os filtros de unidade, canal e período) e confere que os totais somam os itens, além das recusas: GERENTE, data inválida, período invertido e unidade inexistente. A pasta auditoria confere, pelo GET /auditoria (ADMIN), os registros da criação e do pagamento do pedido do APP, das mudanças de status do pedido do BALCAO e de uma movimentação de estoque.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "event": [
@@ -239,9 +239,2654 @@
     {
       "key": "hojeBrasilia",
       "value": ""
+    },
+    {
+      "key": "planoUnidadeId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "planoEmailCliente",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "planoClienteId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "planoTokenCliente",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "planoCategoriaId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "planoNomeProduto",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "planoProdutoId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "planoUnidadeFechadaId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "planoCpf",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "planoPedidoAppId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "planoPedidoTotemId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "planoPedidoCicloId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "planoTentativasCiclo",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "planoPedidoResgateId",
+      "value": "",
+      "type": "string"
     }
   ],
   "item": [
+    {
+      "name": "plano-de-testes",
+      "description": "Plano de testes T01 a T26 (docs/plano-de-testes.md). A pasta é independente: precisa só do seed aplicado (npm run prisma:seed) e pode ser executada sozinha, com o runner do Postman ou com o Newman (--folder plano-de-testes), ou junto com a coleção inteira. As requisições com o prefixo \"Plano:\" preparam ou conferem os dados dos cenários: faz login com os usuários do seed, cadastra um cliente e um produto próprios (R$ 12,50, ativo na unidade Boa Viagem, com 10 unidades em estoque), posiciona o gateway simulado para que a cobrança seguinte seja aprovada e, no fim, cancela os pedidos que ficaram aguardando pagamento, anonimiza o cliente e inativa o produto.",
+      "item": [
+        {
+          "name": "T01 - Login válido do ADMIN por e-mail",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Devolve token Bearer com expiração futura', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo).to.have.all.keys('token', 'tipo', 'expiraEm');",
+                  "  pm.expect(corpo.tipo).to.eql('Bearer');",
+                  "  pm.expect(new Date(corpo.expiraEm).getTime()).to.be.above(Date.now());",
+                  "  pm.collectionVariables.set('tokenAdmin', corpo.token);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailAdmin}}\",\n  \"senha\": \"{{senhaSeed}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Cenário T01 (positivo). Pré-condição: Seed aplicado (usuário ADMIN de demonstração). Entrada: `{ email: \"admin@raizes.com.br\", senha: \"Raizes@Nordeste\" }` Saída esperada: 200 com `token`, `tipo: \"Bearer\"` e `expiraEm` no futuro."
+          }
+        },
+        {
+          "name": "T02 - Login válido do GERENTE por matrícula",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Devolve token Bearer com expiração futura', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo).to.have.all.keys('token', 'tipo', 'expiraEm');",
+                  "  pm.expect(corpo.tipo).to.eql('Bearer');",
+                  "  pm.expect(new Date(corpo.expiraEm).getTime()).to.be.above(Date.now());",
+                  "  pm.collectionVariables.set('tokenGerente', corpo.token);",
+                  "  const base64 = corpo.token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');",
+                  "  const carga = JSON.parse(atob(base64));",
+                  "  pm.expect(carga.perfil).to.eql('GERENTE');",
+                  "  pm.expect(carga.unidadeId).to.be.a('number');",
+                  "  pm.collectionVariables.set('planoUnidadeId', carga.unidadeId);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"matricula\": \"{{matriculaGerente}}\",\n  \"senha\": \"{{senhaSeed}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Cenário T02 (positivo). Pré-condição: Seed aplicado (GERENTE da unidade Boa Viagem, matrícula 1001). Entrada: `{ matricula: \"1001\", senha: \"Raizes@Nordeste\" }` Saída esperada: 200 com o token; o token traz `perfil: \"GERENTE\"` e o `unidadeId` da unidade do gerente."
+          }
+        },
+        {
+          "name": "Plano: login do ATENDENTE",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Devolve token Bearer com expiração futura', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo).to.have.all.keys('token', 'tipo', 'expiraEm');",
+                  "  pm.expect(corpo.tipo).to.eql('Bearer');",
+                  "  pm.expect(new Date(corpo.expiraEm).getTime()).to.be.above(Date.now());",
+                  "  pm.collectionVariables.set('tokenAtendente', corpo.token);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"matricula\": \"{{matriculaAtendente}}\",\n  \"senha\": \"{{senhaSeed}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Plano: login da COZINHA",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Devolve token Bearer com expiração futura', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo).to.have.all.keys('token', 'tipo', 'expiraEm');",
+                  "  pm.expect(corpo.tipo).to.eql('Bearer');",
+                  "  pm.expect(new Date(corpo.expiraEm).getTime()).to.be.above(Date.now());",
+                  "  pm.collectionVariables.set('tokenCozinha', corpo.token);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"matricula\": \"{{matriculaCozinha}}\",\n  \"senha\": \"{{senhaSeed}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "T03 - Login com senha errada retorna 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 401', () => {",
+                  "  pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "pm.test('Erro CREDENCIAIS_INVALIDAS', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo.error).to.eql('CREDENCIAIS_INVALIDAS');",
+                  "  pm.expect(corpo.message).to.eql('Credenciais inválidas.');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailAdmin}}\",\n  \"senha\": \"SenhaErrada@1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Cenário T03 (negativo). Pré-condição: Seed aplicado. Entrada: `{ email: \"admin@raizes.com.br\", senha: \"SenhaErrada@1\" }` Saída esperada: 401 `CREDENCIAIS_INVALIDAS`, mensagem `Credenciais inválidas.`, no formato padrão de erro."
+          }
+        },
+        {
+          "name": "T04 - Listar pedidos sem token retorna 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 401', () => {",
+                  "  pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "pm.test('Erro UNAUTHORIZED', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo.error).to.eql('UNAUTHORIZED');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/pedidos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pedidos"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Cenário T04 (negativo). Pré-condição: Nenhuma (requisição sem o cabeçalho `Authorization`). Entrada: Sem token. Saída esperada: 401 `UNAUTHORIZED` no formato padrão de erro."
+          }
+        },
+        {
+          "name": "T05 - Cadastro de cliente",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('planoEmailCliente', `plano.${Date.now()}@email.com.br`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test('Devolve o cliente sem senha nem hash', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo).to.have.all.keys(['id', 'nome', 'email', 'matricula', 'perfil', 'unidadeId', 'ativo', 'criadoEm']);",
+                  "  pm.expect(corpo.perfil).to.eql('CLIENTE');",
+                  "  pm.expect(corpo.email).to.eql(pm.collectionVariables.get('planoEmailCliente'));",
+                  "  pm.expect(corpo.matricula).to.eql(null);",
+                  "  pm.expect(JSON.stringify(corpo)).to.not.match(/senha|hash/i);",
+                  "  pm.collectionVariables.set('planoClienteId', corpo.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/usuarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "usuarios"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Cliente do Plano de Testes\",\n  \"email\": \"{{planoEmailCliente}}\",\n  \"senha\": \"Plano@2026\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Cenário T05 (positivo). Pré-condição: E-mail ainda não cadastrado (gerado a cada execução). Entrada: `{ nome, email, senha: \"Plano@2026\" }` Saída esperada: 201 com o cliente (`perfil: \"CLIENTE\"`, `matricula: null`), sem senha nem hash na resposta."
+          }
+        },
+        {
+          "name": "T06 - Cadastro de cliente com e-mail inválido retorna 422",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 422', () => {",
+                  "  pm.response.to.have.status(422);",
+                  "});",
+                  "",
+                  "pm.test('Erro VALIDATION_ERROR', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo.error).to.eql('VALIDATION_ERROR');",
+                  "  pm.expect(corpo.message).to.eql('Invalid request data.');",
+                  "  pm.expect(corpo.details).to.eql([{\"field\": \"email\", \"issue\": \"email deve ser um e-mail válido\"}]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/usuarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "usuarios"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Cliente do Plano de Testes\",\n  \"email\": \"cliente-sem-arroba\",\n  \"senha\": \"Plano@2026\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Cenário T06 (negativo). Pré-condição: Nenhuma. Entrada: `{ nome, email: \"cliente-sem-arroba\", senha: \"Plano@2026\" }` Saída esperada: 422 `VALIDATION_ERROR` com `details: [{ field: \"email\", issue: \"email deve ser um e-mail válido\" }]`."
+          }
+        },
+        {
+          "name": "Plano: login do cliente cadastrado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Guarda o token do cliente', () => {",
+                  "  pm.collectionVariables.set('planoTokenCliente', pm.response.json().token);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{planoEmailCliente}}\",\n  \"senha\": \"Plano@2026\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "T07 - CLIENTE consultar a fila da cozinha retorna 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 403', () => {",
+                  "  pm.response.to.have.status(403);",
+                  "});",
+                  "",
+                  "pm.test('Erro FORBIDDEN', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo.error).to.eql('FORBIDDEN');",
+                  "  pm.expect(corpo.message).to.eql('Access denied for this role.');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/pedidos/fila",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pedidos",
+                "fila"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{planoTokenCliente}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Cenário T07 (negativo). Pré-condição: Cliente cadastrado em T05 e logado. Entrada: Token do CLIENTE. Saída esperada: 403 `FORBIDDEN`, mensagem `Access denied for this role.` (a fila é da COZINHA, ATENDENTE, GERENTE e ADMIN)."
+          }
+        },
+        {
+          "name": "Plano: localizar a categoria Cuscuz do seed",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Encontra a categoria Cuscuz', () => {",
+                  "  const categoria = pm.response.json().itens.find((item) => item.nome === 'Cuscuz');",
+                  "  pm.expect(categoria).to.be.an('object');",
+                  "  pm.collectionVariables.set('planoCategoriaId', categoria.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/categorias?ativo=true&limit=100",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categorias"
+              ],
+              "query": [
+                {
+                  "key": "ativo",
+                  "value": "true"
+                },
+                {
+                  "key": "limit",
+                  "value": "100"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Plano: ADMIN cadastra o produto do plano",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('planoNomeProduto', `Cuscuz do Plano de Testes ${Date.now()}`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test('Produto de R$ 12,50 ativo na rede', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo.preco).to.eql(12.5);",
+                  "  pm.expect(corpo.ativo).to.eql(true);",
+                  "  pm.collectionVariables.set('planoProdutoId', corpo.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/produtos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "produtos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoriaId\": {{planoCategoriaId}},\n  \"nome\": \"{{planoNomeProduto}}\",\n  \"descricao\": \"Produto criado pelo plano de testes.\",\n  \"preco\": 12.5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Plano: GERENTE ativa o produto na unidade",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Produto ativo na unidade', () => {",
+                  "  pm.expect(pm.response.json().ativo).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/unidades/{{planoUnidadeId}}/produtos/{{planoProdutoId}}/ativo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "unidades",
+                "{{planoUnidadeId}}",
+                "produtos",
+                "{{planoProdutoId}}",
+                "ativo"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ativo\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenGerente}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Plano: GERENTE registra a entrada de 10 unidades",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test('Saldo de 10 unidades', () => {",
+                  "  pm.expect(pm.response.json().saldo).to.eql(10);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/estoque/movimentacoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "estoque",
+                "movimentacoes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"unidadeId\": {{planoUnidadeId}},\n  \"produtoId\": {{planoProdutoId}},\n  \"tipo\": \"ENTRADA\",\n  \"quantidade\": 10\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenGerente}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Plano: localizar a unidade fechada do seed (Pelourinho)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Encontra a unidade Pelourinho fechada', () => {",
+                  "  const unidade = pm.response.json().itens.find((item) => item.nome === 'Raízes do Nordeste - Pelourinho');",
+                  "  pm.expect(unidade).to.be.an('object');",
+                  "  pm.expect(unidade.situacao).to.eql('FECHADA');",
+                  "  pm.collectionVariables.set('planoUnidadeFechadaId', unidade.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/unidades?situacao=FECHADA&limit=100",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "unidades"
+              ],
+              "query": [
+                {
+                  "key": "situacao",
+                  "value": "FECHADA"
+                },
+                {
+                  "key": "limit",
+                  "value": "100"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "T08 - CLIENTE adere à fidelidade com consentimento",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const verificador = (digitos) => {",
+                  "  const soma = digitos.reduce((total, digito, indice) => total + digito * (digitos.length + 1 - indice), 0);",
+                  "  const resto = (soma * 10) % 11;",
+                  "  return resto === 10 ? 0 : resto;",
+                  "};",
+                  "let digitos;",
+                  "do {",
+                  "  digitos = Array.from({ length: 9 }, () => Math.floor(Math.random() * 10));",
+                  "} while (new Set(digitos).size === 1);",
+                  "digitos.push(verificador(digitos));",
+                  "digitos.push(verificador(digitos));",
+                  "const cpf = digitos.join('');",
+                  "pm.collectionVariables.set('planoCpf', `${cpf.slice(0, 3)}.${cpf.slice(3, 6)}.${cpf.slice(6, 9)}-${cpf.slice(9)}`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test('Conta criada com o CPF mascarado', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo).to.have.all.keys(['cpf', 'saldoPontos', 'saldoEmReais', 'aderiuEm', 'ativa']);",
+                  "  const cpf = pm.collectionVariables.get('planoCpf').replace(/\\D/g, '');",
+                  "  pm.expect(corpo.cpf).to.eql(`***.${cpf.slice(3, 6)}.${cpf.slice(6, 9)}-**`);",
+                  "  pm.expect(corpo.saldoPontos).to.eql(0);",
+                  "  pm.expect(corpo.ativa).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/fidelidade/adesao",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "fidelidade",
+                "adesao"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cpf\": \"{{planoCpf}}\",\n  \"aceiteFidelidade\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{planoTokenCliente}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Cenário T08 (positivo). Pré-condição: Cliente de T05 logado, sem conta de fidelidade; CPF fictício válido gerado a cada execução. Entrada: `{ cpf, aceiteFidelidade: true }` Saída esperada: 201 com a conta: CPF mascarado (`***.xxx.xxx-**`), `saldoPontos: 0`, `ativa: true`; o consentimento FIDELIDADE fica registrado com a data."
+          }
+        },
+        {
+          "name": "T09 - Pedido válido pelo APP",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test('Pedido em AGUARDANDO_PAGAMENTO com os preços do servidor', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo).to.have.all.keys(['id', 'unidadeId', 'clienteId', 'canalPedido', 'status', 'itens', 'subtotal', 'desconto', 'pontosResgatados', 'total', 'criadoEm', 'motivoCancelamento', 'canceladoEm']);",
+                  "  pm.expect(corpo.status).to.eql('AGUARDANDO_PAGAMENTO');",
+                  "  pm.expect(corpo.canalPedido).to.eql('APP');",
+                  "  pm.expect(corpo.clienteId).to.eql(Number(pm.collectionVariables.get('planoClienteId')));",
+                  "  pm.expect(corpo.itens[0].quantidade).to.eql(4);",
+                  "  pm.expect(corpo.itens[0].precoUnitario).to.eql(12.5);",
+                  "  pm.expect(corpo.subtotal).to.eql(50);",
+                  "  pm.expect(corpo.total).to.eql(50);",
+                  "  pm.collectionVariables.set('planoPedidoAppId', corpo.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pedidos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pedidos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"unidadeId\": {{planoUnidadeId}},\n  \"canalPedido\": \"APP\",\n  \"total\": 0.01,\n  \"itens\": [\n    {\"produtoId\": {{planoProdutoId}}, \"quantidade\": 4, \"precoUnitario\": 0.01}\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{planoTokenCliente}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Cenário T09 (positivo). Pré-condição: Cliente logado; produto do plano (R$ 12,50) ativo na unidade do GERENTE, com 10 unidades em estoque. Entrada: `{ unidadeId, canalPedido: \"APP\", total: 0.01, itens: [{ produtoId, quantidade: 4, precoUnitario: 0.01 }] }` (total e preço enviados são ignorados) Saída esperada: 201 com `status: \"AGUARDANDO_PAGAMENTO\"`, `precoUnitario: 12.5` e `total: 50` calculados pelo servidor; o estoque baixa 4 unidades."
+          }
+        },
+        {
+          "name": "T10 - Pedido sem canalPedido retorna 422",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 422', () => {",
+                  "  pm.response.to.have.status(422);",
+                  "});",
+                  "",
+                  "pm.test('Erro VALIDATION_ERROR', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo.error).to.eql('VALIDATION_ERROR');",
+                  "  pm.expect(corpo.message).to.eql('Invalid request data.');",
+                  "  pm.expect(corpo.details).to.eql([{\"field\": \"canalPedido\", \"issue\": \"canalPedido é obrigatório\"}]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pedidos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pedidos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"unidadeId\": {{planoUnidadeId}},\n  \"itens\": [\n    {\"produtoId\": {{planoProdutoId}}, \"quantidade\": 1}\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{planoTokenCliente}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Cenário T10 (negativo). Pré-condição: Cliente logado. Entrada: `{ unidadeId, itens: [{ produtoId, quantidade: 1 }] }` (sem `canalPedido`) Saída esperada: 422 `VALIDATION_ERROR` com `details: [{ field: \"canalPedido\", issue: \"canalPedido é obrigatório\" }]`; nada é registrado."
+          }
+        },
+        {
+          "name": "T11 - Pedido com quantidade negativa retorna 422",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 422', () => {",
+                  "  pm.response.to.have.status(422);",
+                  "});",
+                  "",
+                  "pm.test('Erro VALIDATION_ERROR', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo.error).to.eql('VALIDATION_ERROR');",
+                  "  pm.expect(corpo.message).to.eql('Invalid request data.');",
+                  "  pm.expect(corpo.details).to.eql([{\"field\": \"itens.0.quantidade\", \"issue\": \"quantidade deve ser maior que zero\"}]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pedidos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pedidos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"unidadeId\": {{planoUnidadeId}},\n  \"canalPedido\": \"APP\",\n  \"itens\": [\n    {\"produtoId\": {{planoProdutoId}}, \"quantidade\": -2}\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{planoTokenCliente}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Cenário T11 (negativo). Pré-condição: Cliente logado. Entrada: `{ unidadeId, canalPedido: \"APP\", itens: [{ produtoId, quantidade: -2 }] }` Saída esperada: 422 `VALIDATION_ERROR` com `details: [{ field: \"itens.0.quantidade\", issue: \"quantidade deve ser maior que zero\" }]`."
+          }
+        },
+        {
+          "name": "T12 - Pedido de produto inexistente retorna 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404', () => {",
+                  "  pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test('Erro PRODUTO_NAO_ENCONTRADO', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo.error).to.eql('PRODUTO_NAO_ENCONTRADO');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pedidos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pedidos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"unidadeId\": {{planoUnidadeId}},\n  \"canalPedido\": \"APP\",\n  \"itens\": [\n    {\"produtoId\": 2147483647, \"quantidade\": 1}\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{planoTokenCliente}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Cenário T12 (negativo). Pré-condição: Cliente logado; produto 2147483647 não existe. Entrada: `{ unidadeId, canalPedido: \"APP\", itens: [{ produtoId: 2147483647, quantidade: 1 }] }` Saída esperada: 404 `PRODUTO_NAO_ENCONTRADO`; nada é registrado."
+          }
+        },
+        {
+          "name": "T13 - Pedido em unidade fechada retorna 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 409', () => {",
+                  "  pm.response.to.have.status(409);",
+                  "});",
+                  "",
+                  "pm.test('Erro UNIDADE_FECHADA', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo.error).to.eql('UNIDADE_FECHADA');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pedidos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pedidos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"unidadeId\": {{planoUnidadeFechadaId}},\n  \"canalPedido\": \"APP\",\n  \"itens\": [\n    {\"produtoId\": {{planoProdutoId}}, \"quantidade\": 1}\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{planoTokenCliente}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Cenário T13 (negativo). Pré-condição: Cliente logado; unidade Pelourinho do seed com situação FECHADA. Entrada: `{ unidadeId: <Pelourinho>, canalPedido: \"APP\", itens: [{ produtoId, quantidade: 1 }] }` Saída esperada: 409 `UNIDADE_FECHADA` (RN13); nada é registrado."
+          }
+        },
+        {
+          "name": "T14 - Pedido maior que o estoque retorna 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 409', () => {",
+                  "  pm.response.to.have.status(409);",
+                  "});",
+                  "",
+                  "pm.test('Erro ESTOQUE_INSUFICIENTE', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo.error).to.eql('ESTOQUE_INSUFICIENTE');",
+                  "  pm.expect(corpo.message).to.eql(`Estoque insuficiente para o produto ${pm.collectionVariables.get('planoProdutoId')}.`);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pedidos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pedidos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"unidadeId\": {{planoUnidadeId}},\n  \"canalPedido\": \"PICKUP\",\n  \"itens\": [\n    {\"produtoId\": {{planoProdutoId}}, \"quantidade\": 100}\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{planoTokenCliente}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Cenário T14 (negativo). Pré-condição: Cliente logado; produto do plano com 6 unidades em estoque depois de T09. Entrada: `{ unidadeId, canalPedido: \"PICKUP\", itens: [{ produtoId, quantidade: 100 }] }` Saída esperada: 409 `ESTOQUE_INSUFICIENTE`, mensagem `Estoque insuficiente para o produto <id>.`; o pedido não é criado e o estoque não muda."
+          }
+        },
+        {
+          "name": "T15 - Pedido no TOTEM sem login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test('Pedido sem cliente', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo.canalPedido).to.eql('TOTEM');",
+                  "  pm.expect(corpo.clienteId).to.eql(null);",
+                  "  pm.expect(corpo.total).to.eql(12.5);",
+                  "  pm.collectionVariables.set('planoPedidoTotemId', corpo.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pedidos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pedidos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"unidadeId\": {{planoUnidadeId}},\n  \"canalPedido\": \"TOTEM\",\n  \"itens\": [\n    {\"produtoId\": {{planoProdutoId}}, \"quantidade\": 1}\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Cenário T15 (positivo). Pré-condição: Unidade aberta com o produto do plano em estoque. Entrada: Sem token; `{ unidadeId, canalPedido: \"TOTEM\", itens: [{ produtoId, quantidade: 1 }] }` Saída esperada: 201 com `canalPedido: \"TOTEM\"`, `clienteId: null` e `total: 12.5` (pedido sem cadastro, RN15)."
+          }
+        },
+        {
+          "name": "T16 - GERENTE filtra os pedidos da unidade pelo canal TOTEM",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Só pedidos do TOTEM da própria unidade', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo).to.have.all.keys('itens', 'pagina', 'limite', 'total', 'totalPaginas');",
+                  "  const ids = corpo.itens.map((pedido) => pedido.id);",
+                  "  pm.expect(ids).to.include(Number(pm.collectionVariables.get('planoPedidoTotemId')));",
+                  "  pm.expect(ids).to.eql([...ids].sort((a, b) => b - a));",
+                  "  const unidadeId = Number(pm.collectionVariables.get('planoUnidadeId'));",
+                  "  corpo.itens.forEach((pedido) => {",
+                  "    pm.expect(pedido.canalPedido).to.eql('TOTEM');",
+                  "    pm.expect(pedido.unidadeId).to.eql(unidadeId);",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/pedidos?canalPedido=TOTEM",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pedidos"
+              ],
+              "query": [
+                {
+                  "key": "canalPedido",
+                  "value": "TOTEM"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenGerente}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Cenário T16 (positivo). Pré-condição: GERENTE logado; pedido de T15 criado na unidade dele. Entrada: Query `canalPedido=TOTEM` Saída esperada: 200 paginado (`itens`, `pagina`, `limite`, `total`, `totalPaginas`), só com pedidos do TOTEM da unidade do gerente, do mais recente para o mais antigo, incluindo o de T15."
+          }
+        },
+        {
+          "name": "Plano: pedido no TOTEM para posicionar o gateway",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test('Guarda o pedido usado para posicionar o gateway', () => {",
+                  "  pm.collectionVariables.set('planoPedidoCicloId', pm.response.json().id);",
+                  "  pm.collectionVariables.set('planoTentativasCiclo', 0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pedidos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pedidos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"unidadeId\": {{planoUnidadeId}},\n  \"canalPedido\": \"TOTEM\",\n  \"itens\": [\n    {\"produtoId\": {{planoProdutoId}}, \"quantidade\": 1}\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Plano: paga até o gateway não responder",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test('Resposta do ciclo; repete até PENDENTE', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  const tentativas = Number(pm.collectionVariables.get('planoTentativasCiclo')) + 1;",
+                  "  pm.collectionVariables.set('planoTentativasCiclo', tentativas);",
+                  "  pm.expect(tentativas).to.be.at.most(3);",
+                  "  pm.expect(['APROVADO', 'RECUSADO', 'PENDENTE']).to.include(corpo.status);",
+                  "  if (corpo.status === 'APROVADO') {",
+                  "    pm.execution.setNextRequest('Plano: pedido no TOTEM para posicionar o gateway');",
+                  "  } else if (corpo.status === 'RECUSADO') {",
+                  "    pm.execution.setNextRequest(pm.info.requestName);",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pagamentos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pagamentos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pedidoId\": {{planoPedidoCicloId}},\n  \"formaPagamento\": \"PIX\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "T17 - Pagamento aprovado atualiza o pedido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test('Pagamento aprovado e pedido atualizado', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo).to.have.all.keys(['id', 'pedidoId', 'statusPedido', 'tentativa', 'formaPagamento', 'valor', 'status', 'mensagem', 'respostaGateway', 'criadoEm']);",
+                  "  pm.expect(corpo.pedidoId).to.eql(Number(pm.collectionVariables.get('planoPedidoAppId')));",
+                  "  pm.expect(corpo.status).to.eql('APROVADO');",
+                  "  pm.expect(corpo.statusPedido).to.eql('PAGAMENTO_APROVADO');",
+                  "  pm.expect(corpo.valor).to.eql(50);",
+                  "  pm.expect(corpo.mensagem).to.eql('Pagamento aprovado.');",
+                  "  pm.expect(corpo.respostaGateway.codigo).to.eql('00');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pagamentos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pagamentos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pedidoId\": {{planoPedidoAppId}},\n  \"formaPagamento\": \"PIX\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{planoTokenCliente}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Cenário T17 (positivo). Pré-condição: Pedido de T09 aguardando pagamento; gateway simulado posicionado para aprovar a próxima cobrança. Entrada: `{ pedidoId: <T09>, formaPagamento: \"PIX\" }` Saída esperada: 201 com `status: \"APROVADO\"`, `statusPedido: \"PAGAMENTO_APROVADO\"`, `mensagem: \"Pagamento aprovado.\"` e o payload do gateway (`respostaGateway.codigo: \"00\"`); o cliente recebe 50 pontos (RN09)."
+          }
+        },
+        {
+          "name": "T18 - Pagamento recusado mantém o pedido aguardando",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test('Recusa mantém o pedido aguardando pagamento', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo.status).to.eql('RECUSADO');",
+                  "  pm.expect(corpo.tentativa).to.eql(1);",
+                  "  pm.expect(corpo.statusPedido).to.eql('AGUARDANDO_PAGAMENTO');",
+                  "  pm.expect(corpo.mensagem).to.eql('Pagamento recusado. O pedido continua aguardando pagamento: solicite uma nova tentativa.');",
+                  "  pm.expect(corpo.respostaGateway.codigo).to.eql('51');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pagamentos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pagamentos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pedidoId\": {{planoPedidoTotemId}},\n  \"formaPagamento\": \"PIX\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Cenário T18 (negativo). Pré-condição: Pedido do TOTEM de T15; o gateway simulado recusa a cobrança seguinte à aprovação. Entrada: Sem token; `{ pedidoId: <T15>, formaPagamento: \"PIX\" }` Saída esperada: 201 com `status: \"RECUSADO\"`, `statusPedido: \"AGUARDANDO_PAGAMENTO\"`, a mensagem de recusa e o código do gateway (`\"51\"`); o pedido aceita nova tentativa."
+          }
+        },
+        {
+          "name": "T19 - Gateway sem resposta deixa o pagamento pendente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test('Pendente, sem contar como recusa', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo.status).to.eql('PENDENTE');",
+                  "  pm.expect(corpo.tentativa).to.eql(2);",
+                  "  pm.expect(corpo.statusPedido).to.eql('AGUARDANDO_PAGAMENTO');",
+                  "  pm.expect(corpo.respostaGateway).to.eql(null);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pagamentos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pagamentos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pedidoId\": {{planoPedidoTotemId}},\n  \"formaPagamento\": \"CARTAO_CREDITO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Cenário T19 (negativo). Pré-condição: Pedido do TOTEM recusado em T18; o gateway simulado não responde à cobrança seguinte. Entrada: Sem token; `{ pedidoId: <T15>, formaPagamento: \"CARTAO_CREDITO\" }` Saída esperada: Depois do tempo limite (`PAGAMENTO_TIMEOUT_MS`), 201 com `status: \"PENDENTE\"`, `tentativa: 2`, `respostaGateway: null` e o pedido ainda em `AGUARDANDO_PAGAMENTO` (a falta de resposta não conta como recusa, RN08)."
+          }
+        },
+        {
+          "name": "T20 - COZINHA inicia o preparo do pedido pago",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Pedido em EM_PREPARO', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo.id).to.eql(Number(pm.collectionVariables.get('planoPedidoAppId')));",
+                  "  pm.expect(corpo.status).to.eql('EM_PREPARO');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pedidos/{{planoPedidoAppId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pedidos",
+                "{{planoPedidoAppId}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"EM_PREPARO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCozinha}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Cenário T20 (positivo). Pré-condição: Pedido de T09 em PAGAMENTO_APROVADO; COZINHA da mesma unidade logada. Entrada: `{ status: \"EM_PREPARO\" }` Saída esperada: 200 com o pedido em `status: \"EM_PREPARO\"`."
+          }
+        },
+        {
+          "name": "T21 - Pular a etapa PRONTO retorna 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 409', () => {",
+                  "  pm.response.to.have.status(409);",
+                  "});",
+                  "",
+                  "pm.test('Erro TRANSICAO_DE_STATUS_INVALIDA', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo.error).to.eql('TRANSICAO_DE_STATUS_INVALIDA');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pedidos/{{planoPedidoAppId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pedidos",
+                "{{planoPedidoAppId}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"ENTREGUE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAtendente}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Cenário T21 (negativo). Pré-condição: Pedido de T09 em EM_PREPARO; ATENDENTE da mesma unidade logado. Entrada: `{ status: \"ENTREGUE\" }` Saída esperada: 409 `TRANSICAO_DE_STATUS_INVALIDA`; o pedido continua em EM_PREPARO."
+          }
+        },
+        {
+          "name": "Plano: COZINHA marca o pedido como PRONTO",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Pedido PRONTO', () => {",
+                  "  pm.expect(pm.response.json().status).to.eql('PRONTO');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pedidos/{{planoPedidoAppId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pedidos",
+                "{{planoPedidoAppId}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"PRONTO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCozinha}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Plano: ATENDENTE entrega o pedido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Pedido ENTREGUE', () => {",
+                  "  pm.expect(pm.response.json().status).to.eql('ENTREGUE');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pedidos/{{planoPedidoAppId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pedidos",
+                "{{planoPedidoAppId}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"ENTREGUE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAtendente}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "T22 - ADMIN consulta a auditoria do pedido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Criação e mudanças de status registradas', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo.total).to.eql(5);",
+                  "  pm.expect(corpo.itens[0]).to.have.all.keys(['id', 'usuarioId', 'acao', 'entidade', 'entidadeId', 'dados', 'requestId', 'criadoEm']);",
+                  "  pm.expect(corpo.itens.map((registro) => registro.acao)).to.eql(['STATUS_PEDIDO_ALTERADO', 'STATUS_PEDIDO_ALTERADO', 'STATUS_PEDIDO_ALTERADO', 'STATUS_PEDIDO_ALTERADO', 'PEDIDO_CRIADO']);",
+                  "  pm.expect(corpo.itens.slice(0, 4).map((registro) => registro.dados.statusNovo)).to.eql(['ENTREGUE', 'PRONTO', 'EM_PREPARO', 'PAGAMENTO_APROVADO']);",
+                  "  const criacao = corpo.itens[4];",
+                  "  pm.expect(criacao.entidadeId).to.eql(String(pm.collectionVariables.get('planoPedidoAppId')));",
+                  "  pm.expect(criacao.usuarioId).to.eql(Number(pm.collectionVariables.get('planoClienteId')));",
+                  "  corpo.itens.forEach((registro) => pm.expect(registro.requestId).to.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auditoria?entidade=pedido&entidadeId={{planoPedidoAppId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auditoria"
+              ],
+              "query": [
+                {
+                  "key": "entidade",
+                  "value": "pedido"
+                },
+                {
+                  "key": "entidadeId",
+                  "value": "{{planoPedidoAppId}}"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Cenário T22 (positivo). Pré-condição: Pedido de T09 criado, pago e levado até ENTREGUE; ADMIN logado. Entrada: Query `entidade=pedido&entidadeId=<T09>` Saída esperada: 200 com 5 registros, do mais recente para o mais antigo: 4 `STATUS_PEDIDO_ALTERADO` (PAGAMENTO_APROVADO, EM_PREPARO, PRONTO, ENTREGUE) e o `PEDIDO_CRIADO`, cada um com usuário, data e hora e `requestId`."
+          }
+        },
+        {
+          "name": "Plano: saldo mostra os 50 pontos creditados pela aprovação",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Saldo de 50 pontos', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo.saldoPontos).to.eql(50);",
+                  "  pm.expect(corpo.saldoEmReais).to.eql(5);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/fidelidade",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "fidelidade"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{planoTokenCliente}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "T23 - CLIENTE resgata pontos no pedido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test('Desconto de R$ 0,10 por ponto', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo.pontosResgatados).to.eql(50);",
+                  "  pm.expect(corpo.subtotal).to.eql(12.5);",
+                  "  pm.expect(corpo.desconto).to.eql(5);",
+                  "  pm.expect(corpo.total).to.eql(7.5);",
+                  "  pm.collectionVariables.set('planoPedidoResgateId', corpo.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pedidos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pedidos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"unidadeId\": {{planoUnidadeId}},\n  \"canalPedido\": \"APP\",\n  \"pontosResgatados\": 50,\n  \"itens\": [\n    {\"produtoId\": {{planoProdutoId}}, \"quantidade\": 1}\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{planoTokenCliente}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Cenário T23 (positivo). Pré-condição: Cliente com 50 pontos creditados pela aprovação de T17. Entrada: `{ unidadeId, canalPedido: \"APP\", pontosResgatados: 50, itens: [{ produtoId, quantidade: 1 }] }` Saída esperada: 201 com `subtotal: 12.5`, `desconto: 5` (R$ 0,10 por ponto, RN10) e `total: 7.5`."
+          }
+        },
+        {
+          "name": "T24 - CLIENTE cancela o pedido com resgate",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Pedido CANCELADO com o motivo', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo).to.have.all.keys(['id', 'unidadeId', 'clienteId', 'canalPedido', 'status', 'itens', 'subtotal', 'desconto', 'pontosResgatados', 'total', 'criadoEm', 'motivoCancelamento', 'canceladoEm']);",
+                  "  pm.expect(corpo.status).to.eql('CANCELADO');",
+                  "  pm.expect(corpo.motivoCancelamento).to.eql('Desisti do pedido');",
+                  "  pm.expect(Date.parse(corpo.canceladoEm)).to.not.be.NaN;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pedidos/{{planoPedidoResgateId}}/cancelamento",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pedidos",
+                "{{planoPedidoResgateId}}",
+                "cancelamento"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"motivo\": \"Desisti do pedido\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{planoTokenCliente}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Cenário T24 (positivo). Pré-condição: Pedido de T23 aguardando pagamento, do próprio cliente. Entrada: `{ motivo: \"Desisti do pedido\" }` Saída esperada: 200 com `status: \"CANCELADO\"`, `motivoCancelamento` e `canceladoEm`; o item volta ao estoque (movimento ESTORNO) e os 50 pontos voltam ao saldo."
+          }
+        },
+        {
+          "name": "Plano: item do pedido cancelado volta ao estoque",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('ESTORNO de 1 unidade ligado ao pedido cancelado', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo.total).to.eql(1);",
+                  "  pm.expect(corpo.itens[0].quantidade).to.eql(1);",
+                  "  pm.expect(corpo.itens[0].pedidoId).to.eql(Number(pm.collectionVariables.get('planoPedidoResgateId')));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/estoque/movimentacoes?unidadeId={{planoUnidadeId}}&produtoId={{planoProdutoId}}&tipo=ESTORNO",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "estoque",
+                "movimentacoes"
+              ],
+              "query": [
+                {
+                  "key": "unidadeId",
+                  "value": "{{planoUnidadeId}}"
+                },
+                {
+                  "key": "produtoId",
+                  "value": "{{planoProdutoId}}"
+                },
+                {
+                  "key": "tipo",
+                  "value": "ESTORNO"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenGerente}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Plano: pontos do resgate voltam ao saldo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Saldo de volta a 50 pontos', () => {",
+                  "  pm.expect(pm.response.json().saldoPontos).to.eql(50);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/fidelidade",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "fidelidade"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{planoTokenCliente}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Plano: cancela sem login o pedido do TOTEM pendente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Pedido CANCELADO', () => {",
+                  "  pm.expect(pm.response.json().status).to.eql('CANCELADO');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pedidos/{{planoPedidoTotemId}}/cancelamento",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pedidos",
+                "{{planoPedidoTotemId}}",
+                "cancelamento"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Plano: cancela sem login o pedido usado no gateway",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Pedido CANCELADO', () => {",
+                  "  pm.expect(pm.response.json().status).to.eql('CANCELADO');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pedidos/{{planoPedidoCicloId}}/cancelamento",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pedidos",
+                "{{planoPedidoCicloId}}",
+                "cancelamento"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "T25 - CLIENTE consulta os próprios dados pessoais",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Dados do titular, sem senha', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo).to.have.all.keys(['usuario', 'fidelidade', 'consentimentos', 'pedidos', 'movimentosPontos']);",
+                  "  pm.expect(corpo.usuario.id).to.eql(Number(pm.collectionVariables.get('planoClienteId')));",
+                  "  pm.expect(corpo.usuario.email).to.eql(pm.collectionVariables.get('planoEmailCliente'));",
+                  "  pm.expect(corpo.fidelidade.cpf).to.eql(pm.collectionVariables.get('planoCpf'));",
+                  "  pm.expect(corpo.fidelidade.saldoPontos).to.eql(50);",
+                  "  pm.expect(corpo.consentimentos.map((consentimento) => consentimento.finalidade)).to.eql(['FIDELIDADE']);",
+                  "  pm.expect(corpo.consentimentos[0].revogadoEm).to.eql(null);",
+                  "  pm.expect(corpo.pedidos.total).to.eql(2);",
+                  "  pm.expect(corpo.movimentosPontos.total).to.eql(3);",
+                  "  pm.expect(pm.response.text()).to.not.match(/senha/i);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/usuarios/me/dados",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "usuarios",
+                "me",
+                "dados"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{planoTokenCliente}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Cenário T25 (positivo). Pré-condição: Cliente de T05 com conta de fidelidade, dois pedidos e movimentos de pontos. Entrada: Token do CLIENTE. Saída esperada: 200 com `usuario`, `fidelidade` (CPF completo e saldo), `consentimentos` (FIDELIDADE com `concedidoEm`), resumo de `pedidos` (2) e de `movimentosPontos` (3), sem senha; a consulta é auditada."
+          }
+        },
+        {
+          "name": "T26 - CLIENTE exclui os próprios dados (anonimização)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 204', () => {",
+                  "  pm.response.to.have.status(204);",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/usuarios/me/exclusao",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "usuarios",
+                "me",
+                "exclusao"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"senha\": \"Plano@2026\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{planoTokenCliente}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Cenário T26 (positivo). Pré-condição: Cliente de T05 sem pedidos em andamento (o de T09 foi entregue e o de T23, cancelado). Entrada: `{ senha: \"Plano@2026\" }` Saída esperada: 204 sem corpo; nome, e-mail, senha e CPF são anonimizados, os consentimentos revogados e os pedidos preservados sem identificação (RN14); o login do cliente deixa de funcionar."
+          }
+        },
+        {
+          "name": "Plano: login do cliente anonimizado retorna 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 401', () => {",
+                  "  pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "pm.test('Erro CREDENCIAIS_INVALIDAS', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo.error).to.eql('CREDENCIAIS_INVALIDAS');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{planoEmailCliente}}\",\n  \"senha\": \"Plano@2026\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Plano: ADMIN inativa o produto do plano na rede",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Produto inativo na rede', () => {",
+                  "  pm.expect(pm.response.json().ativo).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/produtos/{{planoProdutoId}}/ativo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "produtos",
+                "{{planoProdutoId}}",
+                "ativo"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ativo\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
     {
       "name": "health",
       "item": [

@@ -86,6 +86,12 @@ Para verificar se a API está no ar, acesse `GET http://localhost:<PORT>/health`
 
 A documentação da API (Swagger) fica em `http://localhost:<PORT>/docs`, e o contrato OpenAPI em JSON em `/docs-json`.
 
+## Modelo de dados
+
+O diagrama entidade-relacionamento (DER) do banco está em [`docs/der.png`](docs/der.png), na notação pé de galinha, com as tabelas, as chaves e as cardinalidades. Ele corresponde ao `prisma/schema.prisma` e às migrations em `prisma/migrations/`, que criam também as restrições (CHECKs, chaves únicas e as triggers do log de auditoria).
+
+![Diagrama entidade-relacionamento](docs/der.png)
+
 ## Autenticação
 
 Faça login em `POST /auth/login`: clientes e ADMIN com `{ "email", "senha" }`, funcionários com `{ "matricula", "senha" }`. A resposta traz o `token`, que vai nas rotas protegidas no cabeçalho `Authorization: Bearer <token>` (no Swagger, pelo botão **Authorize**). O token expira conforme `JWT_EXPIRES_IN`.
@@ -344,9 +350,19 @@ npm run test:e2e   # testes e2e (precisam do banco no ar: docker compose up -d b
 
 Os testes e2e não dependem do seed: cada arquivo cria pela API os dados de que precisa e os apaga ao terminar.
 
+### Plano de testes
+
+O plano de testes está em [`docs/plano-de-testes.md`](docs/plano-de-testes.md). São 26 cenários, T01 a T26 (14 positivos e 12 negativos), e cada um traz endpoint, pré-condição, entrada, saída esperada e a requisição correspondente na coleção. Eles cobrem login, 401, 403, validação (422), pedido criado (201), produto inexistente (404), estoque insuficiente (409), pagamento aprovado e recusado e o registro de auditoria.
+
+Os cenários estão na pasta `plano-de-testes`, a primeira da coleção Postman, com o ID no início do nome de cada requisição. A pasta é independente: com o seed aplicado e a API no ar, ela pode ser executada sozinha, quantas vezes for preciso, porque prepara os próprios dados:
+
+```bash
+npx newman run docs/postman/raizes-do-nordeste.postman_collection.json --folder plano-de-testes --env-var baseUrl=http://localhost:3000
+```
+
 ### Coleção Postman
 
-A coleção `docs/postman/raizes-do-nordeste.postman_collection.json` tem as requisições e os testes de cada recurso. Importe o arquivo no Postman e ajuste a variável `baseUrl` da coleção (padrão `http://localhost:3000`). Rode a coleção inteira, na ordem, com o seed aplicado: a pasta `auth` faz login com os usuários do seed e guarda os tokens usados pelas demais pastas, e a pasta `cardapio` confere o cardápio do seed na unidade Boa Viagem.
+A coleção `docs/postman/raizes-do-nordeste.postman_collection.json` tem as requisições e os testes de cada recurso. Importe o arquivo no Postman e ajuste a variável `baseUrl` da coleção (padrão `http://localhost:3000`). Além da pasta `plano-de-testes`, que é independente, rode a coleção inteira, na ordem, com o seed aplicado: a pasta `auth` faz login com os usuários do seed e guarda os tokens usados pelas demais pastas, e a pasta `cardapio` confere o cardápio do seed na unidade Boa Viagem.
 
 Para rodar pela linha de comando, com a API no ar:
 
@@ -354,7 +370,7 @@ Para rodar pela linha de comando, com a API no ar:
 npx newman run docs/postman/raizes-do-nordeste.postman_collection.json --env-var baseUrl=http://localhost:3000
 ```
 
-A coleção pode ser executada mais de uma vez, mas os registros que ela cria (cliente, funcionário, unidade, categoria e produto com "Coleção" ou "Casa Forte" no nome, além das movimentações de estoque, dos pedidos e dos pagamentos desse produto, da conta de fidelidade, dos consentimentos e dos pontos do cliente cadastrado, que termina anonimizado, e os registros de auditoria dessas ações) ficam no banco. Para voltar ao estado do seed, zere o banco e aplique de novo as migrations e o seed:
+A coleção pode ser executada mais de uma vez, mas os registros que ela cria (cliente, funcionário, unidade, categoria e produto com "Coleção", "Plano de Testes" ou "Casa Forte" no nome, além das movimentações de estoque, dos pedidos e dos pagamentos desse produto, da conta de fidelidade, dos consentimentos e dos pontos dos clientes cadastrados, que terminam anonimizados, e os registros de auditoria dessas ações) ficam no banco. Para voltar ao estado do seed, zere o banco e aplique de novo as migrations e o seed:
 
 ```bash
 docker compose down -v && docker compose up -d banco
