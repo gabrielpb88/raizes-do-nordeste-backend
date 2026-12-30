@@ -17,7 +17,16 @@ cp .env.example .env
 
 Se as portas 5432 (PostgreSQL) ou 3000 (API) já estiverem em uso na sua máquina, troque `POSTGRES_PORT` e `PORT` no `.env` e use a mesma porta do banco na `DATABASE_URL`.
 
-## Banco de dados com Docker
+## Instalação
+
+```bash
+npm install
+npm run prisma:generate   # gera o Prisma Client (necessário após instalar)
+```
+
+Depois, siga os passos na ordem: suba o banco, aplique as migrations e o seed e só então suba a API.
+
+## 1. Banco de dados com Docker
 
 ```bash
 docker compose up -d banco      # sobe o PostgreSQL
@@ -29,27 +38,9 @@ docker compose down -v          # remove os containers e apaga os dados (zera o 
 
 Os dados ficam no volume `dados_banco` e continuam existindo entre reinícios.
 
-## Executando a API
+## 2. Migrations e seed
 
-Localmente, com o banco no Docker:
-
-```bash
-npm install
-npm run prisma:generate   # gera o Prisma Client (necessário após instalar)
-npm run start:dev
-```
-
-Ou tudo em containers (banco e API):
-
-```bash
-docker compose up -d --build
-```
-
-Para verificar se a API está no ar, acesse `GET http://localhost:<PORT>/health`.
-
-A documentação da API (Swagger) fica em `http://localhost:<PORT>/docs`, e o contrato OpenAPI em JSON em `/docs-json`.
-
-## Migrations e seed
+Com o banco no ar, aplique as migrations e o seed a partir da sua máquina, antes de subir a API. Os comandos usam a `DATABASE_URL` do `.env`, que aponta para a porta do banco exposta pelo Docker:
 
 ```bash
 npm run prisma:deploy   # aplica as migrations pendentes
@@ -76,6 +67,24 @@ O seed também cria o catálogo da rede, com comidas típicas do Nordeste: 6 cat
 - **Pelourinho** opera em formato reduzido, com seis itens, entre eles o acarajé.
 
 O cardápio de cada unidade é público: `GET /unidades/{unidadeId}/cardapio`.
+
+## 3. Executando a API
+
+Com o banco preparado, suba a API localmente:
+
+```bash
+npm run start:dev
+```
+
+Ou em container, usando o mesmo banco:
+
+```bash
+docker compose up -d --build
+```
+
+Para verificar se a API está no ar, acesse `GET http://localhost:<PORT>/health`.
+
+A documentação da API (Swagger) fica em `http://localhost:<PORT>/docs`, e o contrato OpenAPI em JSON em `/docs-json`.
 
 ## Autenticação
 
