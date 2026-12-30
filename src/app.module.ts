@@ -7,6 +7,7 @@ import { HealthModule } from './health/health.module';
 import { PagamentosModule } from './pagamentos/pagamentos.module';
 import { PedidosModule } from './pedidos/pedidos.module';
 import { ProdutosModule } from './produtos/produtos.module';
+import { RelatoriosModule } from './relatorios/relatorios.module';
 import { validarVariaveisAmbiente } from './shared/infra/configuracao/variaveis-ambiente';
 import { SharedModule } from './shared/shared.module';
 import { UnidadesModule } from './unidades/unidades.module';
@@ -29,6 +30,7 @@ import { UsuariosModule } from './usuarios/usuarios.module';
     PedidosModule,
     PagamentosModule,
     FidelidadeModule,
+    RelatoriosModule,
   ],
 })
 export class AppModule {}

@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "007fadce-5966-4c53-abce-bddf807292a1",
     "name": "Raízes do Nordeste API",
-    "description": "Requisições e testes da API da rede Raízes do Nordeste. Ajuste a variável baseUrl para a porta da API. Rode a coleção inteira, na ordem: as demais pastas usam os tokens obtidos na pasta auth e os ids guardados pelas anteriores. Os logins e o cardápio usam os dados do seed (npm run prisma:seed), como a categoria Juninos inativa e a Cocada esgotada na unidade Boa Viagem, e a senha de demonstração documentada no README. A pasta estoque movimenta só o produto criado pela própria coleção, sem alterar o estoque do seed. A pasta pedidos usa o mesmo produto: reativa o produto na unidade Boa Viagem e consome o saldo deixado pela pasta estoque. Ela também consulta os pedidos criados: listagem, detalhe com o histórico de status e a fila da cozinha. A pasta pagamentos paga os pedidos criados pela pasta pedidos. Depois da aprovação, confere o pedido na fila da cozinha e a aprovação no histórico de status. O gateway simulado alterna as respostas a cada cobrança (aprovada, recusada, sem resposta) e guarda a posição do ciclo enquanto a API está no ar; por isso, a pasta começa com o preparo do ciclo, que repõe o estoque, cria um pedido no TOTEM e o paga até o gateway não responder, para que a cobrança seguinte seja aprovada. Cada resposta ausente demora o tempo limite configurado na API. A pasta status-pedido leva o pedido do BALCAO, pago na pasta pagamentos, de PAGAMENTO_APROVADO até ENTREGUE, com a COZINHA e o ATENDENTE do seed, e confere as transições e os perfis recusados. A pasta cancelamento-pedido cancela um pedido do APP pelo cliente e um do TOTEM sem login, confere a devolução ao estoque (ESTORNO), cancela com estorno no gateway o pedido pago do TOTEM e o pedido com pagamento pendente, e confere as recusas: pedido entregue, já cancelado e perfis sem permissão. A pasta fidelidade faz a adesão do cliente cadastrado na pasta usuarios, com um CPF fictício gerado a cada execução, paga um pedido até a aprovação para creditar os pontos, resgata pontos no APP e no BALCAO (pelo CPF, com a consulta do saldo pelo ATENDENTE), confere a devolução dos pontos no cancelamento, revoga o consentimento (conta congelada) e reativa a conta com o mesmo CPF; consulta os dados pessoais do cliente; por fim, cancela os pedidos em andamento do cliente e exclui os dados dele (anonimização), conferindo que o login deixa de funcionar e que a auditoria registrou a revogação, a consulta dos dados e a exclusão. A pasta auditoria confere, pelo GET /auditoria (ADMIN), os registros da criação e do pagamento do pedido do APP, das mudanças de status do pedido do BALCAO e de uma movimentação de estoque.",
+    "description": "Requisições e testes da API da rede Raízes do Nordeste. Ajuste a variável baseUrl para a porta da API. Rode a coleção inteira, na ordem: as demais pastas usam os tokens obtidos na pasta auth e os ids guardados pelas anteriores. Os logins e o cardápio usam os dados do seed (npm run prisma:seed), como a categoria Juninos inativa e a Cocada esgotada na unidade Boa Viagem, e a senha de demonstração documentada no README. A pasta estoque movimenta só o produto criado pela própria coleção, sem alterar o estoque do seed. A pasta pedidos usa o mesmo produto: reativa o produto na unidade Boa Viagem e consome o saldo deixado pela pasta estoque. Ela também consulta os pedidos criados: listagem, detalhe com o histórico de status e a fila da cozinha. A pasta pagamentos paga os pedidos criados pela pasta pedidos. Depois da aprovação, confere o pedido na fila da cozinha e a aprovação no histórico de status. O gateway simulado alterna as respostas a cada cobrança (aprovada, recusada, sem resposta) e guarda a posição do ciclo enquanto a API está no ar; por isso, a pasta começa com o preparo do ciclo, que repõe o estoque, cria um pedido no TOTEM e o paga até o gateway não responder, para que a cobrança seguinte seja aprovada. Cada resposta ausente demora o tempo limite configurado na API. A pasta status-pedido leva o pedido do BALCAO, pago na pasta pagamentos, de PAGAMENTO_APROVADO até ENTREGUE, com a COZINHA e o ATENDENTE do seed, e confere as transições e os perfis recusados. A pasta cancelamento-pedido cancela um pedido do APP pelo cliente e um do TOTEM sem login, confere a devolução ao estoque (ESTORNO), cancela com estorno no gateway o pedido pago do TOTEM e o pedido com pagamento pendente, e confere as recusas: pedido entregue, já cancelado e perfis sem permissão. A pasta fidelidade faz a adesão do cliente cadastrado na pasta usuarios, com um CPF fictício gerado a cada execução, paga um pedido até a aprovação para creditar os pontos, resgata pontos no APP e no BALCAO (pelo CPF, com a consulta do saldo pelo ATENDENTE), confere a devolução dos pontos no cancelamento, revoga o consentimento (conta congelada) e reativa a conta com o mesmo CPF; consulta os dados pessoais do cliente; por fim, cancela os pedidos em andamento do cliente e exclui os dados dele (anonimização), conferindo que o login deixa de funcionar e que a auditoria registrou a revogação, a consulta dos dados e a exclusão. A pasta relatorios consulta, como ADMIN, as vendas do mês por unidade, por canal e por produto (com os filtros de unidade, canal e período) e confere que os totais somam os itens, além das recusas: GERENTE, data inválida, período invertido e unidade inexistente. A pasta auditoria confere, pelo GET /auditoria (ADMIN), os registros da criação e do pagamento do pedido do APP, das mudanças de status do pedido do BALCAO e de uma movimentação de estoque.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "event": [
@@ -234,6 +234,10 @@
     },
     {
       "key": "cpfFidelidade",
+      "value": ""
+    },
+    {
+      "key": "hojeBrasilia",
       "value": ""
     }
   ],
@@ -13157,6 +13161,512 @@
               ],
               "path": [
                 "fidelidade"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 401', () => {",
+                  "  pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "pm.test('Erro UNAUTHORIZED', () => {",
+                  "  pm.expect(pm.response.json().error).to.eql('UNAUTHORIZED');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "relatorios",
+      "item": [
+        {
+          "name": "ADMIN consulta as vendas por unidade do mês",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/relatorios/vendas/unidades",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "relatorios",
+                "vendas",
+                "unidades"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const hoje = new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString().slice(0, 10);",
+                  "pm.collectionVariables.set('hojeBrasilia', hoje);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Período do mês atual, unidades e totais coerentes', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo).to.have.all.keys(['periodo', 'itens', 'totais']);",
+                  "  pm.expect(corpo.periodo.ate).to.eql(pm.collectionVariables.get('hojeBrasilia'));",
+                  "  pm.expect(corpo.periodo.de).to.eql(`${corpo.periodo.ate.slice(0, 8)}01`);",
+                  "  pm.expect(corpo.totais).to.have.all.keys(['pedidos', 'subtotal', 'desconto', 'totalVendido']);",
+                  "  corpo.itens.forEach((item) => pm.expect(item).to.have.all.keys(['unidadeId', 'unidade', 'pedidos', 'subtotal', 'desconto', 'totalVendido']));",
+                  "  corpo.itens.forEach((item) => {",
+                  "    pm.expect(item.totalVendido).to.eql(Math.round((item.subtotal - item.desconto) * 100) / 100);",
+                  "  });",
+                  "  const soma = (campo) => Math.round(corpo.itens.reduce((total, item) => total + item[campo], 0) * 100) / 100;",
+                  "  pm.expect(corpo.totais.pedidos).to.eql(soma('pedidos'));",
+                  "  pm.expect(corpo.totais.subtotal).to.eql(soma('subtotal'));",
+                  "  pm.expect(corpo.totais.desconto).to.eql(soma('desconto'));",
+                  "  pm.expect(corpo.totais.totalVendido).to.eql(soma('totalVendido'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ADMIN consulta as vendas da unidade Boa Viagem",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/relatorios/vendas/unidades?unidadeId={{unidadeGerenteId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "relatorios",
+                "vendas",
+                "unidades"
+              ],
+              "query": [
+                {
+                  "key": "unidadeId",
+                  "value": "{{unidadeGerenteId}}"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Só a unidade filtrada, com o pedido do BALCAO entregue', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo.itens).to.have.lengthOf(1);",
+                  "  pm.expect(corpo.itens[0].unidadeId).to.eql(Number(pm.collectionVariables.get('unidadeGerenteId')));",
+                  "  pm.expect(corpo.itens[0].pedidos).to.be.at.least(1);",
+                  "  pm.expect(corpo.totais).to.eql({ pedidos: corpo.itens[0].pedidos, subtotal: corpo.itens[0].subtotal, desconto: corpo.itens[0].desconto, totalVendido: corpo.itens[0].totalVendido });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ADMIN consulta as vendas por canal da unidade",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/relatorios/vendas/canais?unidadeId={{unidadeGerenteId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "relatorios",
+                "vendas",
+                "canais"
+              ],
+              "query": [
+                {
+                  "key": "unidadeId",
+                  "value": "{{unidadeGerenteId}}"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Canais ordenados pelo total, com o BALCAO', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  corpo.itens.forEach((item) => pm.expect(item).to.have.all.keys(['canalPedido', 'pedidos', 'subtotal', 'desconto', 'totalVendido']));",
+                  "  pm.expect(corpo.itens.map((item) => item.canalPedido)).to.include('BALCAO');",
+                  "  const totais = corpo.itens.map((item) => item.totalVendido);",
+                  "  pm.expect(totais).to.eql([...totais].sort((a, b) => b - a));",
+                  "  corpo.itens.forEach((item) => {",
+                  "    pm.expect(item.totalVendido).to.eql(Math.round((item.subtotal - item.desconto) * 100) / 100);",
+                  "  });",
+                  "  const soma = (campo) => Math.round(corpo.itens.reduce((total, item) => total + item[campo], 0) * 100) / 100;",
+                  "  pm.expect(corpo.totais.pedidos).to.eql(soma('pedidos'));",
+                  "  pm.expect(corpo.totais.subtotal).to.eql(soma('subtotal'));",
+                  "  pm.expect(corpo.totais.desconto).to.eql(soma('desconto'));",
+                  "  pm.expect(corpo.totais.totalVendido).to.eql(soma('totalVendido'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ADMIN consulta os produtos vendidos no BALCAO hoje",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/relatorios/vendas/produtos?unidadeId={{unidadeGerenteId}}&canalPedido=BALCAO&de={{hojeBrasilia}}&ate={{hojeBrasilia}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "relatorios",
+                "vendas",
+                "produtos"
+              ],
+              "query": [
+                {
+                  "key": "unidadeId",
+                  "value": "{{unidadeGerenteId}}"
+                },
+                {
+                  "key": "canalPedido",
+                  "value": "BALCAO"
+                },
+                {
+                  "key": "de",
+                  "value": "{{hojeBrasilia}}"
+                },
+                {
+                  "key": "ate",
+                  "value": "{{hojeBrasilia}}"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Produtos do mais vendido para o menos vendido', () => {",
+                  "  const corpo = pm.response.json();",
+                  "  pm.expect(corpo.periodo).to.eql({ de: pm.collectionVariables.get('hojeBrasilia'), ate: pm.collectionVariables.get('hojeBrasilia') });",
+                  "  pm.expect(corpo.itens.length).to.be.at.least(1);",
+                  "  corpo.itens.forEach((item) => pm.expect(item).to.have.all.keys(['produtoId', 'produto', 'quantidade', 'receita']));",
+                  "  const quantidades = corpo.itens.map((item) => item.quantidade);",
+                  "  pm.expect(quantidades).to.eql([...quantidades].sort((a, b) => b - a));",
+                  "  const soma = (campo) => Math.round(corpo.itens.reduce((total, item) => total + item[campo], 0) * 100) / 100;",
+                  "  pm.expect(corpo.totais.quantidade).to.eql(soma('quantidade'));",
+                  "  pm.expect(corpo.totais.receita).to.eql(soma('receita'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GERENTE consultar os relatórios retorna 403",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/relatorios/vendas/unidades",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "relatorios",
+                "vendas",
+                "unidades"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenGerente}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 403', () => {",
+                  "  pm.response.to.have.status(403);",
+                  "});",
+                  "",
+                  "pm.test('Erro FORBIDDEN', () => {",
+                  "  pm.expect(pm.response.json().error).to.eql('FORBIDDEN');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Relatório com data inválida retorna 422",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/relatorios/vendas/canais?de=2026-02-30",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "relatorios",
+                "vendas",
+                "canais"
+              ],
+              "query": [
+                {
+                  "key": "de",
+                  "value": "2026-02-30"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 422', () => {",
+                  "  pm.response.to.have.status(422);",
+                  "});",
+                  "",
+                  "pm.test('Erro VALIDATION_ERROR', () => {",
+                  "  pm.expect(pm.response.json().error).to.eql('VALIDATION_ERROR');",
+                  "});",
+                  "",
+                  "pm.test('Aponta o campo de', () => {",
+                  "  pm.expect(pm.response.json().details).to.eql([{ field: 'de', issue: 'de deve ser uma data válida no formato AAAA-MM-DD' }]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Relatório com o período invertido retorna 422",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/relatorios/vendas/produtos?de=2026-12-10&ate=2026-12-01",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "relatorios",
+                "vendas",
+                "produtos"
+              ],
+              "query": [
+                {
+                  "key": "de",
+                  "value": "2026-12-10"
+                },
+                {
+                  "key": "ate",
+                  "value": "2026-12-01"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 422', () => {",
+                  "  pm.response.to.have.status(422);",
+                  "});",
+                  "",
+                  "pm.test('Erro PERIODO_INVALIDO', () => {",
+                  "  pm.expect(pm.response.json().error).to.eql('PERIODO_INVALIDO');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Relatório de unidade inexistente retorna 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/relatorios/vendas/unidades?unidadeId=2147483647",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "relatorios",
+                "vendas",
+                "unidades"
+              ],
+              "query": [
+                {
+                  "key": "unidadeId",
+                  "value": "2147483647"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404', () => {",
+                  "  pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test('Erro UNIDADE_NAO_ENCONTRADA', () => {",
+                  "  pm.expect(pm.response.json().error).to.eql('UNIDADE_NAO_ENCONTRADA');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar os relatórios sem token retorna 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/relatorios/vendas/canais",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "relatorios",
+                "vendas",
+                "canais"
               ]
             },
             "auth": {

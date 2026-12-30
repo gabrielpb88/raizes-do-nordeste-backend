@@ -305,6 +305,21 @@ O cliente pede a exclusão dos próprios dados em `POST /usuarios/me/exclusao`, 
 
 Com um pedido em andamento, o cliente aguarda a entrega ou cancela o pedido antes de pedir a exclusão, para que nenhum pedido fique sem quem possa pagar, cancelar ou retirar.
 
+## Relatórios de vendas
+
+O ADMIN consulta as vendas consolidadas da rede (RF14) em três rotas:
+
+| Rota                              | O que traz                                                                                           |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `GET /relatorios/vendas/unidades` | Por unidade: pedidos, `subtotal`, `desconto` (resgate de pontos) e `totalVendido` (o total pago)     |
+| `GET /relatorios/vendas/canais`   | Os mesmos valores por canal de venda                                                                 |
+| `GET /relatorios/vendas/produtos` | Por produto: `quantidade` vendida e `receita` (preço do momento da venda, sem o desconto dos pontos) |
+
+- Conta como venda o pedido com pagamento aprovado (`PAGAMENTO_APROVADO`, `EM_PREPARO`, `PRONTO` ou `ENTREGUE`), pela data de criação. Pedidos cancelados ou aguardando pagamento ficam de fora.
+- O período vai em `de` e `ate` (AAAA-MM-DD, inclusive, no horário de Brasília). Sem eles, vale do dia 1 do mês atual até hoje. Data inválida dá 422 `VALIDATION_ERROR`; `de` depois de `ate`, 422 `PERIODO_INVALIDO`.
+- Os filtros opcionais `unidadeId` e `canalPedido` valem nas três rotas, por exemplo, os produtos mais vendidos no `TOTEM` de uma unidade. Unidade inexistente dá 404 `UNIDADE_NAO_ENCONTRADA`.
+- A resposta traz o `periodo` usado, os `itens` (do maior para o menor) e os `totais`. Outros perfis recebem 403.
+
 ## Auditoria
 
 As ações sensíveis ficam registradas na tabela `log_auditoria`: a criação de pedido (`PEDIDO_CRIADO`), a entrada ou saída manual de estoque (`ESTOQUE_MOVIMENTADO`), a mudança de status do pedido, pelo pagamento aprovado ou pela equipe (`STATUS_PEDIDO_ALTERADO`), o cancelamento do pedido (`PEDIDO_CANCELADO`), o resgate de pontos (`PONTOS_RESGATADOS`), a consulta da conta de fidelidade de um cliente pelo CPF (`CONTA_FIDELIDADE_CONSULTADA`), a revogação do consentimento (`CONSENTIMENTO_REVOGADO`), a exclusão dos dados pessoais do cliente (`CLIENTE_ANONIMIZADO`) e a consulta dos dados pessoais pelo titular (`DADOS_PESSOAIS_CONSULTADOS`). Cada registro guarda o usuário que fez a requisição (vazio no totem sem login), a data e hora, o `X-Request-Id` da requisição e um resumo da ação, sem dados pessoais. O registro é gravado na mesma transação da ação: se ela falha, nada é registrado.
